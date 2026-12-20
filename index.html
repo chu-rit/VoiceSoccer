@@ -2112,10 +2112,12 @@ function subjectLabel(){
   return '🌐 전체';
 }
 function goStage1(){
+  clearVoiceCall();
   uiStage=1; uiList=null; touch.team=null; touch.num=null; touch.grp=null;
   refreshTouchUI();
 }
 function selectSubject(team,num,grp){
+  clearVoiceCall();
   uiList=null; uiStage=2;
   if(team==='ALL'){
     touch.team=null; touch.num=null; touch.grp=null;
@@ -2318,6 +2320,7 @@ function renderCooldown(){
 }
 function runCommand(raw){
   parseAndRun(raw);
+  clearVoiceCall();
   // 명령 실행 후 자동으로 1단계(주어 선택 화면)로 복귀
   uiStage=1; uiList=null; touch.team=null; touch.num=null; touch.grp=null;
   refreshTouchUI();
@@ -2336,6 +2339,7 @@ function pressCommandButton(cmd,kind){
   toast(msg);
 }
 function tapPlayer(p){
+  clearVoiceCall();
   if(p.team==='B'){
     if(touch.team==='R'&&touch.num!=null){
       const oppN=touch.num;
@@ -2360,57 +2364,303 @@ function tapPlayer(p){
   refreshTouchUI();
   toast(`상대 ${p.num}번 ${p.name} 선택 — 우리 선수를 탭하면 대인마크`);
 }
-/* ── 마이크 무전기 (SpeechRecognition 지원 브라우저에서만) ── */
-let rec=null, recOn=false;
+/* ── 마이크 실시간 연속 지휘 (SpeechRecognition 지원 브라우저에서만) ── */
+// 1회성 무전기(continuous=false, onend에서 실행) → continuous=true + onresult 즉시 실행 + 자동 재시작.
+// 2박자 음성 지휘: ① 주어만 부르면 즉시 호명 응답(말풍선·선택·응답음, 버프 없음)
+//              ② 6초 안에 이어 말한 명령을 기억한 주어와 결합해 실행(+ 버프)
+const VOICE_INTERIM_MS=450;   // interim이 완전한 명령이 된 뒤 추가 발화가 없으면 실행까지 대기
+const VOICE_RESTART_MS=200;   // 침묵·구간 종료(onend/no-speech) 후 자동 재시작 지연
+const VOICE_CALL_TTL=6000;    // 호명(1박자) 기억 유지 시간
+const VOICE_GRP_WORD={DF:'수비수',MF:'미드',FW:'공격수'};
+let rec=null, recOn=false, recWantOn=false, recRestartT=null, recGen=0;
+let voiceCall=null, voiceCallT=null;
+
+function clearVoiceCall(){
+  voiceCall=null;
+  if(voiceCallT){ clearTimeout(voiceCallT); voiceCallT=null; }
+}
+function voiceCallLive(){
+  if(voiceCall && Date.now()>voiceCall.until){ clearVoiceCall(); return null; }
+  return voiceCall;
+}
+function normVoice(raw){
+  return String(raw||'').trim().replace(/[.!?。！？]+$/,'').replace(/\s+/g,' ').trim();
+}
+function voiceSubjectLabel(sub){
+  if(!sub) return '';
+  if(sub.team==='B') return sub.nums.map(n=>n+'번'+(blueByNum(n)?' '+blueByNum(n).name:'')).join(' · ');
+  if(sub.team==='G') return VOICE_GRP_WORD[sub.grp]||sub.grp;
+  return '전체';
+}
+/* 문장에서 명시적 주어(선수·포지션 그룹·전체)를 뽑는다 — parseAndRun의 주어 판정 순서와 동일 */
+function voiceSubjectFromText(raw){
+  const t=normVoice(raw); if(!t) return null;
+  if(/전체|다들|모두|전원/.test(t)) return {team:'ALL',prefix:'전체',key:'ALL'};
+  let grp=null;
+  if(/수비수|수비진/.test(t)) grp='DF';
+  else if(/미드필더|미드|중원/.test(t)) grp='MF';
+  else if(/공격수|스트라이커/.test(t)) grp='FW';
+  const numSrc=t.replace(/상대\s*\d{1,2}\s*번/g,' '); // '상대 N번'은 우리 선수 번호로 읽지 않는다
+  const nums=[];
+  const numM=numSrc.match(/(\d{1,2})\s*번/g);
+  if(numM){
+    for(const m of numM){
+      const n=+m.match(/\d+/)[0];
+      const p=blueByNum(n);
+      if(p&&p.on&&!nums.includes(n)) nums.push(n);
+    }
+  }
+  for(const alias in NAME_ALIAS){
+    if(t.includes(alias)){
+      const n=NAME_ALIAS[alias]; const p=blueByNum(n);
+      if(p&&p.on&&!nums.includes(n)) nums.push(n);
+    }
+  }
+  if(nums.length) return {team:'B',nums,prefix:nums.map(n=>n+'번').join(' '),key:'B:'+nums.join(',')};
+  if(grp&&grpPlayers(grp).length) return {team:'G',grp,prefix:VOICE_GRP_WORD[grp],key:'G:'+grp};
+  return null;
+}
+/* 문장 전체가 주어 하나뿐인지 ("9번", "강태양", "수비수", "미드", "공격수", "전체") */
+function voiceParsePureSubject(raw){
+  const t=normVoice(raw).replace(/\s+/g,'');
+  if(!t) return null;
+  if(/^(전체|다들|모두|전원|모두들)$/.test(t)) return {team:'ALL',prefix:'전체',key:'ALL'};
+  if(/^(수비수|수비진)$/.test(t)) return grpPlayers('DF').length?{team:'G',grp:'DF',prefix:'수비수',key:'G:DF'}:null;
+  if(/^(미드필더|미드|중원)$/.test(t)) return grpPlayers('MF').length?{team:'G',grp:'MF',prefix:'미드',key:'G:MF'}:null;
+  if(/^(공격수|스트라이커)$/.test(t)) return grpPlayers('FW').length?{team:'G',grp:'FW',prefix:'공격수',key:'G:FW'}:null;
+  const m=t.match(/^(\d{1,2})번(?:선수)?$/);
+  if(m){ const n=+m[1]; const p=blueByNum(n); if(p&&p.on) return {team:'B',nums:[n],prefix:n+'번',key:'B:'+n}; return null; }
+  for(const alias in NAME_ALIAS){
+    if(t===alias){
+      const n=NAME_ALIAS[alias]; const p=blueByNum(n);
+      if(p&&p.on) return {team:'B',nums:[n],prefix:n+'번',key:'B:'+n};
+    }
+  }
+  return null;
+}
+function voiceIsTeamTactic(t){
+  if(/벌려|사이드|넓|좁혀|압축|좁게/.test(t)) return true;
+  if(/라인/.test(t)&&/올려|업|내려|다운/.test(t)) return true;
+  if(/압박|프레싱/.test(t)) return true;
+  if(/원터치/.test(t)) return true;
+  if(/(시간|볼키)/.test(t)&&/끌/.test(t)) return true;
+  if(/지연|뺏지\s*말고|길만\s*막/.test(t)&&!/수비\s*집중/.test(t)) return true;
+  return false;
+}
+function voiceIsTargetAction(t){
+  if(/패스|찔러|돌려|슛|때려|슈팅|마크|박스|칭찬|잘했|좋아|훌륭|멋있|굿|최고|제대로|뭐하|혼나|정신|집중|왜그래|어이|막아|떨어/.test(t)) return true;
+  if(/나가/.test(t)&&/들어/.test(t)) return true;
+  return false;
+}
+/* interim/최종 문장이 실행 가능한 완성 명령인지 판정 (버프·상태 변경 없음) */
+function voiceIsComplete(raw, callActive){
+  const t=normVoice(raw); if(!t) return false;
+  if(voiceParsePureSubject(t)) return false;
+  const teamTac=voiceIsTeamTactic(t);
+  const hasAction=teamTac||voiceIsTargetAction(t);
+  if(!hasAction) return false;
+  if(voiceSubjectFromText(t)) return true;   // 주어 + 명령
+  if(teamTac) return true;                   // 주어 없이 성립하는 팀 전술
+  if(/수비\s*집중/.test(t)) return true;     // 파서가 수비수 라인으로 자동 처리
+  if(callActive) return true;                // 호명 기억 + 맨 명령
+  return false;
+}
+function voiceTouchMatches(c){
+  if(!c) return false;
+  if(c.team==='B') return touch.team==='B'&&c.nums&&touch.num===c.nums[0];
+  if(c.team==='G') return touch.team==='G'&&touch.grp===c.grp;
+  return touch.team==null&&uiStage===2;
+}
+/* 1박자: 호명 즉시 응답 (말풍선·선택 링/화살표·2단계 UI·응답음) — 버프/쿨타임 없음 */
+function voiceRespond(sub){
+  if(!sub) return;
+  clearVoiceCall();
+  const c={team:sub.team,nums:sub.nums||null,grp:sub.grp||null,prefix:sub.prefix,key:sub.key,until:Date.now()+VOICE_CALL_TTL};
+  voiceCall=c;
+  voiceCallT=setTimeout(()=>{
+    voiceCallT=null;
+    if(voiceCall&&voiceCall.key===c.key){
+      clearVoiceCall();
+      if(voiceTouchMatches(c)) goStage1(); // 호명만 하고 명령이 없으면 선택 해제 (직접 바꾼 선택은 유지)
+    }
+  },VOICE_CALL_TTL+30);
+  if(sub.team==='B'){ touch.team='B'; touch.num=sub.nums[0]; touch.grp=null; }
+  else if(sub.team==='G'){ touch.team='G'; touch.num=null; touch.grp=sub.grp; }
+  else { touch.team=null; touch.num=null; touch.grp=null; }
+  uiStage=2; uiList=null;
+  refreshTouchUI();
+  const targets=sub.team==='B'?sub.nums.map(blueByNum).filter(Boolean)
+    :sub.team==='G'?grpPlayers(sub.grp):onFieldBlue();
+  for(const p of targets){
+    if(!p) continue;
+    let line;
+    if(p.per==='투지형') line=pick(['네, 감독님!','듣고 있어요!']);
+    else if(p.per==='유리멘탈') line=pick(['네!','듣고 있어요!']);
+    else if(p.per==='독불장군') line=pick(['감독님!','네!']);
+    else line=pick(['네!','듣고 있어요!','감독님!']);
+    say(p,line,1.6);
+  }
+  initAudio(); beep(880,0.05); beep(1180,0.06,0.06);
+  toast('🎙 '+voiceSubjectLabel(sub)+' 호명 — 명령을 말하세요');
+}
 function setMicUI(on){
   recOn=on;
   const b=$('btnMic');
   b.classList.toggle('listening',on);
-  b.textContent=on?'⏹ 듣는 중… 탭해 종료':'🎤 말하기';
+  b.textContent=on?'⏹ 실시간 지휘 중':'🎤 말하기';
   b.setAttribute('aria-pressed',on?'true':'false');
 }
-function startMic(){
+function stopMic(){
+  recWantOn=false;
+  if(recRestartT){ clearTimeout(recRestartT); recRestartT=null; }
+  recGen++;
+  const r=rec; rec=null;
+  if(r){ try{ if(typeof r.abort==='function') r.abort(); else if(typeof r.stop==='function') r.stop(); }catch(e){} }
+  setMicUI(false);
+  toast('🎙 실시간 지휘 종료');
+}
+function launchRecSession(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){ toast('음성인식 미지원 환경 — 버튼으로 지시하세요'); return; }
-  if(recOn){
-    try{ if(rec&&typeof rec.stop==='function') rec.stop(); else { rec=null; setMicUI(false); } }catch(e){ rec=null; setMicUI(false); }
-    return;
-  }
+  if(!SR){ recWantOn=false; setMicUI(false); toast('음성인식 미지원 환경 — 버튼으로 지시하세요'); return false; }
+  if(!recWantOn) return false;
   let r;
-  try{ r=new SR(); }catch(e){ toast('음성인식 미지원 환경 — 버튼으로 지시하세요'); return; }
-  try{ r.lang='ko-KR'; r.continuous=false; r.interimResults=true; r.maxAlternatives=1; }catch(e){}
-  let finalText='', errCode=null;
+  try{ r=new SR(); }catch(e){ recWantOn=false; setMicUI(false); toast('음성인식 시작 실패 — 버튼으로 지시하세요'); return false; }
+  const gen=++recGen;
+  const done=new Set();    // 처리 완료된 resultIndex (뒤늦은 isFinal 중복 실행 방지)
+  const called=new Map();  // resultIndex → 이미 1박자 응답한 호명 key (중복 응답 방지)
+  let pending={idx:-1,text:'',timer:null};
+  const clearPending=()=>{ if(pending.timer) clearTimeout(pending.timer); pending={idx:-1,text:'',timer:null}; };
+  try{ r.lang='ko-KR'; r.continuous=true; r.interimResults=true; r.maxAlternatives=1; }catch(e){}
+  // 한 문장 실행: 순수 호명이면 응답만, 명령이면 (명시 주어 또는 기억한 호명 + 명령) 실행
+  const runUtterance=(tx,idx)=>{
+    const t=normVoice(tx); if(!t) return;
+    const pure=voiceParsePureSubject(t);
+    if(pure){
+      if(called.get(idx)!==pure.key){ called.set(idx,pure.key); voiceRespond(pure); }
+      return;
+    }
+    const subj=voiceSubjectFromText(t);
+    const call=voiceCallLive();
+    let raw=t, respSubj=null;
+    if(subj){
+      raw=t;
+      if(called.get(idx)!==subj.key){ called.set(idx,subj.key); respSubj=subj; }
+    }else if(call){
+      // 호명 기억 + 맨 명령 결합. 선수 지목 + "수비 집중"은 파서가 수비 라인으로 새지 않게 "지연 수비"로 옮긴다
+      let cmd=t;
+      if(call.team==='B'&&/수비\s*집중/.test(cmd)) cmd=cmd.replace(/수비\s*집중/g,'지연 수비');
+      raw=call.prefix+' '+cmd;
+    }
+    if(respSubj) voiceRespond(respSubj);
+    const res=runCommand(raw);
+    clearVoiceCall();
+    toast('🎙 “'+raw+'”'+(res?' → '+res:''));
+  };
+  const execPending=()=>{
+    const idx=pending.idx, tx=pending.text;
+    if(pending.timer) clearTimeout(pending.timer);
+    pending={idx:-1,text:'',timer:null};
+    if(idx<0||done.has(idx)) return;
+    done.add(idx);
+    runUtterance(tx,idx);
+  };
   r.onresult=e=>{
+    if(gen!==recGen) return;
     let interim='';
     try{
       const rs=e.results||[]; const from=e.resultIndex||0;
       for(let i=from;i<rs.length;i++){
-        const res=rs[i]; const tx=(res&&res[0]&&res[0].transcript)||'';
-        if(res&&res.isFinal) finalText+=tx; else interim+=tx;
+        if(done.has(i)) continue;
+        const res=rs[i]; if(!res) continue;
+        const tx=normVoice((res[0]&&res[0].transcript)||'');
+        if(!tx) continue;
+        if(res.isFinal){
+          if(pending.idx===i) clearPending();
+          done.add(i);
+          runUtterance(tx,i);
+          continue;
+        }
+        // ── interim 실시간 처리 ──
+        const pure=voiceParsePureSubject(tx);
+        if(pure){
+          if(pending.idx===i) clearPending();
+          if(called.get(i)!==pure.key){ called.set(i,pure.key); voiceRespond(pure); }
+          continue;
+        }
+        const callActive=!!voiceCallLive();
+        const subj=voiceSubjectFromText(tx);
+        if(subj&&called.get(i)!==subj.key){
+          called.set(i,subj.key);
+          voiceRespond(subj); // 한 문장으로 이어 말해도 호명 응답을 먼저 1회
+        }
+        if(voiceIsComplete(tx, callActive||!!subj)){
+          interim=tx;
+          if(pending.idx===i&&pending.text===tx) continue;
+          if(pending.timer) clearTimeout(pending.timer);
+          pending={idx:i,text:tx,timer:setTimeout(()=>{
+            if(gen!==recGen) return;
+            if(pending.idx!==i||pending.text!==tx) return;
+            execPending();
+          },VOICE_INTERIM_MS)};
+        }else{
+          if(pending.idx===i) clearPending();
+          interim=tx;
+        }
       }
     }catch(err){}
-    if(interim&&!finalText) toast('🎙 '+interim+'…');
+    if(interim) toast('🎙 '+interim+'…');
   };
   r.onerror=e=>{
-    errCode=(e&&e.error)||'error';
-    if(errCode==='not-allowed'||errCode==='service-not-allowed') toast('마이크 권한이 없어요 — 브라우저 설정에서 허용해 주세요');
-    else if(errCode==='no-speech') toast('소리가 안 들렸어요 — 다시 눌러 말하세요');
-    else if(errCode==='aborted') toast('인식 종료');
-    else toast('음성인식 오류('+errCode+') — 버튼으로 지시하세요');
+    if(gen!==recGen) return;
+    const code=(e&&e.error)||'error';
+    if(code==='not-allowed'||code==='service-not-allowed'){
+      // 권한 거부: 무한 재시작하지 않고 즉시 깔끔히 종료
+      recWantOn=false;
+      if(recRestartT){ clearTimeout(recRestartT); recRestartT=null; }
+      recGen++; rec=null;
+      setMicUI(false);
+      toast('마이크 권한이 없어요 — 브라우저 설정에서 허용해 주세요');
+      try{ if(typeof r.abort==='function') r.abort(); }catch(err){}
+      return;
+    }
+    if(code==='no-speech'||code==='aborted') return; // onend에서 자동 재시작
+    toast('음성인식 오류('+code+') — 다시 듣는 중');
   };
   r.onend=()=>{
-    rec=null; setMicUI(false);
-    const text=(finalText||'').trim();
-    if(text){
-      const res=runCommand(text);
-      toast('🎙 “'+text+'”'+(res?' → '+res:''));
-    }else if(!errCode){
-      toast('못 알아들었어요 — 다시 눌러 말하세요');
+    if(gen!==recGen) return;
+    rec=null;
+    // 디바운스 대기 중이던 완성 interim은 세션이 끊겨도 놓치지 않는다
+    if(pending.timer) execPending();
+    if(recWantOn){
+      if(!recRestartT){
+        recRestartT=setTimeout(()=>{
+          recRestartT=null;
+          if(recWantOn&&!rec) launchRecSession();
+        },VOICE_RESTART_MS);
+      }
+      if(!recOn) setMicUI(true);
+    }else{
+      setMicUI(false);
     }
   };
   rec=r;
-  try{ setMicUI(true); toast('🎙 듣는 중… 말해 주세요'); r.start(); }
-  catch(e){ rec=null; setMicUI(false); toast('음성인식 시작 실패 — 버튼으로 지시하세요'); }
+  setMicUI(true);
+  try{ r.start(); toast('🎙 실시간 지휘 중 — 말해 주세요'); }
+  catch(e){
+    rec=null; recGen++;
+    recWantOn=false; setMicUI(false);
+    toast('음성인식 시작 실패 — 버튼으로 지시하세요');
+    return false;
+  }
+  return true;
+}
+function startMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast('음성인식 미지원 환경 — 버튼으로 지시하세요'); return; }
+  if(recWantOn){ stopMic(); return; }
+  recWantOn=true;
+  initAudio();
+  launchRecSession();
 }
 
 /* ================= render: pixel grid & cached dot sprites ================= */
