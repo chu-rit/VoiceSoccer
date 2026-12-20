@@ -52,7 +52,9 @@
   .tm-blue .sc{color:var(--blue);} .tm-red .sc{color:var(--red);}
   #clockbox{text-align:center; min-width:84px;}
   #clock{font-size:19px; font-weight:700; letter-spacing:1px; font-variant-numeric:tabular-nums; line-height:1.05;}
+  #clockbox .subLbl{display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap;}
   #phaseLbl{font-size:9px; color:var(--gold); letter-spacing:2px;}
+  #diffTag{font-size:9px; color:var(--dim); letter-spacing:.4px;}
   #main{flex:1; min-height:0; min-width:0; display:flex; flex-direction:row;}
   #wrap{flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; background:#08140d;}
   canvas{display:block; width:100%; height:100%; touch-action:none; image-rendering:pixelated;}
@@ -181,6 +183,21 @@
     padding:clamp(9px, calc(var(--appH,390px) * .026), 14px) 34px; cursor:pointer; letter-spacing:2px;
   }
   .bigbtn:active{filter:brightness(.9);}
+  /* ── 난이도 5단계 선택 (킥오프·종료 오버레이 공용) ── */
+  .diffpick{display:flex; flex-direction:column; gap:3px; width:100%; max-width:560px; margin:0 auto;}
+  .diffhdr{font-size:clamp(9px, calc(var(--appH,390px) * .026), 11px); color:var(--dim); letter-spacing:1px;}
+  .diffrow{display:flex; flex-wrap:wrap; gap:4px; width:100%; justify-content:center;}
+  .diffbtn{
+    flex:1 1 64px; min-width:0; min-height:clamp(36px, calc(var(--appH,390px) * .112), 48px);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    padding:3px 4px; border:1px solid var(--board-edge); border-radius:10px;
+    background:#17271d; color:var(--ink); cursor:pointer; font-family:'Pretendard',sans-serif;
+    font-size:clamp(9.5px, calc(var(--appH,390px) * .026), 12px); font-weight:700; line-height:1.1; white-space:nowrap;
+    touch-action:manipulation;
+  }
+  .diffbtn b{font-family:'Barlow Condensed','Pretendard',sans-serif; font-size:clamp(11px, calc(var(--appH,390px) * .031), 14px); font-weight:700; color:var(--gold); line-height:1;}
+  .diffbtn.on{border-color:var(--gold); background:#33290c; color:var(--gold); box-shadow:0 0 0 1px rgba(255,212,94,.35) inset;}
+  .diffbtn:active{filter:brightness(1.15);}
   .skick{background:#1c2f24; color:var(--ink); border:1px solid var(--board-edge); font-size:14px; padding:10px 24px; font-family:'Pretendard',sans-serif;}
   #soGrid{display:flex; gap:18px; font-size:20px; min-height:32px; align-items:center;}
   .soCol{display:flex; gap:6px;}
@@ -191,7 +208,7 @@
  <div id="app">
   <div id="topbar">
     <div class="teamScore tm-blue"><span class="nm">우리팀</span><span class="sc" id="scoreBlue">0</span></div>
-    <div id="clockbox"><div id="clock">00:00</div><div id="phaseLbl">준비</div></div>
+    <div id="clockbox"><div id="clock">00:00</div><div class="subLbl"><span id="phaseLbl">준비</span><span id="diffTag">난이도 보통 0</span></div></div>
     <div class="teamScore tm-red"><span class="sc" id="scoreRed">0</span><span class="nm">상대팀</span></div>
   </div>
   <div id="main">
@@ -205,6 +222,16 @@
 선수 = 개별 지시 · 대인마크 · 교체
 우리 선수 탭 후 상대 탭 = 바로 대인마크
 🎤 말하기 — "9번 패스해" · "공격수 슛 때려" · "전방 압박"</p>
+      <div class="diffpick" role="group" aria-label="상대 난이도">
+        <div class="diffhdr">상대 난이도 (상대 선수 4개 스탯 보정)</div>
+        <div class="diffrow">
+          <button class="diffbtn" type="button" data-diff="-5" aria-pressed="false">쉬움<b>-5</b></button>
+          <button class="diffbtn" type="button" data-diff="0" aria-pressed="false">보통<b>0</b></button>
+          <button class="diffbtn" type="button" data-diff="3" aria-pressed="false">어려움<b>+3</b></button>
+          <button class="diffbtn" type="button" data-diff="6" aria-pressed="false">매우 어려움<b>+6</b></button>
+          <button class="diffbtn" type="button" data-diff="9" aria-pressed="false">최상<b>+9</b></button>
+        </div>
+      </div>
       <button class="bigbtn" id="btnKick">킥오프</button>
     </div>
     <div class="overlay hidden" id="ovHalf">
@@ -222,6 +249,16 @@
     <div class="overlay hidden" id="ovEnd">
       <p class="ov-title" id="endTitle">경기 종료</p>
       <div class="ov-stats" id="endStats"></div>
+      <div class="diffpick" role="group" aria-label="상대 난이도">
+        <div class="diffhdr">상대 난이도 (상대 선수 4개 스탯 보정)</div>
+        <div class="diffrow">
+          <button class="diffbtn" type="button" data-diff="-5" aria-pressed="false">쉬움<b>-5</b></button>
+          <button class="diffbtn" type="button" data-diff="0" aria-pressed="false">보통<b>0</b></button>
+          <button class="diffbtn" type="button" data-diff="3" aria-pressed="false">어려움<b>+3</b></button>
+          <button class="diffbtn" type="button" data-diff="6" aria-pressed="false">매우 어려움<b>+6</b></button>
+          <button class="diffbtn" type="button" data-diff="9" aria-pressed="false">최상<b>+9</b></button>
+        </div>
+      </div>
       <button class="bigbtn" id="btnRestart">다시 하기</button>
     </div>
   </div>
@@ -324,8 +361,42 @@ const G={
   gkHold:null,    // {gk, t} keeper holding the ball in hands
   setPiece:null,  // {type, team, taker, t, spot}
   goalNet:null,   // {team, t} ball rolling into the net during the GOAL freeze
+  diffDelta:0,    // red-team stat adjustment for the selected difficulty (-5/0/+3/+6/+9), added on top of base stats in effStat
   err:null
 };
+/* ── 난이도 5단계: 상대(빨간 팀) 선수 spd·pass·shoot·def에 원본 스탯 대비 보정치를 더한다 ── */
+const DIFFS=[
+  {delta:-5, name:'쉬움'},
+  {delta:0,  name:'보통'},
+  {delta:3,  name:'어려움'},
+  {delta:6,  name:'매우 어려움'},
+  {delta:9,  name:'최상'}
+];
+const DIFF_KEY='vs_diff';
+function diffInfo(delta){ return DIFFS.find(d=>d.delta===delta)||DIFFS[1]; }
+function signedDelta(d){ return (d>0?'+':'')+d; }
+function setDifficulty(delta,opts){
+  delta=+delta;
+  if(!DIFFS.some(d=>d.delta===delta)) return;
+  G.diffDelta=delta;
+  if(!(opts&&opts.silentSave)){ try{ localStorage.setItem(DIFF_KEY,String(delta)); }catch(e){} }
+  syncDiffUI();
+}
+function syncDiffUI(){
+  const info=diffInfo(G.diffDelta);
+  const tag=$('diffTag');
+  if(tag) tag.textContent='난이도 '+info.name+' '+signedDelta(info.delta);
+  for(const b of document.querySelectorAll('[data-diff]')){
+    const on=+b.dataset.diff===G.diffDelta;
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-pressed',on?'true':'false');
+  }
+}
+(function loadDifficulty(){
+  let saved=null;
+  try{ saved=localStorage.getItem(DIFF_KEY); }catch(e){}
+  if(saved!=null&&DIFFS.some(d=>String(d.delta)===saved)) G.diffDelta=+saved;
+})();
 
 /* ================= formation ================= */
 // x is measured from the left goal line: blue defends x=0, attacks towards x=200; red defends x=200
@@ -377,7 +448,7 @@ const BUFF_TIER={
 function buffTierCount(n){ return n<=1?1:n<=3?2:3; }
 function buffActive(p){ return p.buffUntil>absT; }
 function buffCol(p){ const t=BUFF_TIER[p.buffTier||1]||BUFF_TIER[1]; return t; }
-function effStat(p,key){ return p[key]+(buffActive(p)?(p.buffBonus||0):0); } // 버프 중이면 spd·pass·shoot·def에 가산값 적용
+function effStat(p,key){ return p[key]+(p.team==='R'?G.diffDelta:0)+(buffActive(p)?(p.buffBonus||0):0); } // 상대 팀은 난이도 보정치(G.diffDelta) + 버프 중이면 spd·pass·shoot·def에 가산값 적용 (원본 p[key]는 건드리지 않아 중복 누적 없음)
 function buffMul(p){ return buffActive(p)?(p.buffMult||1):1; }
 function setBuff(p,tier,kind,mult){
   const t=BUFF_TIER[tier]||BUFF_TIER[1];
@@ -2347,6 +2418,7 @@ const cv=$('cv'), ctx=cv.getContext('2d');
 ctx.imageSmoothingEnabled=false;
 let dpr=1, bgc=null;
 let vScale=1, vW=100, vH=100; // CSS px per world unit, visible world size (units)
+let sprScale=1;               // 선수·공 도트 스프라이트 배율: 폰 가로 기준(vScale≈3.52)에서 1배, 화면이 커질수록 정수 배(2x·3x…)로 선명하게 확대
 let camX=FW/2;                // camera centre in world x
 let rotated=false;            // 세로 뷰포트 → 앱 셸을 90도 회전해 가로 화면으로 고정
 function isPortraitViewport(){ return window.innerHeight > window.innerWidth; }
@@ -2368,6 +2440,7 @@ function computeView(){
   const w=cv.width/dpr, h=cv.height/dpr;
   vScale=h/FH;                 // 가로 경기장(200×100)이 캔버스 높이를 위아래 여백 없이 꽉 채운다
   vW=w/vScale; vH=h/vScale;    // 보이는 월드 폭은 200보다 좁아 공을 따라 카메라가 좌우로 이동한다
+  sprScale=Math.max(1, Math.round(vScale/3.52)); // 3.52 = 폰 회전 가로 캔버스(352px) / FH — 도트가 깨지지 않도록 정수 배율로 맞춘다
 }
 function camLimits(){
   if(vW>=FW+2*CAM_M) return [FW/2,FW/2];
@@ -2648,7 +2721,9 @@ function drawBall(){
   const lift=Math.round(b.z*vScale*LIFT);
   const f=Math.floor(b.spin/(Math.PI/4))%8;
   const fr=BALL_FRAMES[((f%8)+8)%8];
-  ctx.drawImage(fr, Math.round(p.x-4), Math.round(p.y-4-lift));
+  ctx.imageSmoothingEnabled=false; // 도트가 흐려지지 않고 각진 픽셀 그대로 확대되게
+  const bw=Math.max(1,Math.round(fr.width*sprScale)), bh=Math.max(1,Math.round(fr.height*sprScale));
+  ctx.drawImage(fr, Math.round(p.x-bw/2), Math.round(p.y-bh/2-lift), bw, bh);
 }
 function render(){
   const w=cv.width/dpr,h=cv.height/dpr;
@@ -2672,21 +2747,22 @@ function render(){
     const col=buffCol(p);
     const px=fieldToPx(p.x,p.y);
     const cx=Math.round(px.x), gy=Math.round(px.y);
+    const s=sprScale;
     const wave=Math.sin(aurT*5+p.num*1.7), pulse=0.74+0.26*wave;
     ctx.save();
-    const grd=ctx.createRadialGradient(cx,gy,1,cx,gy,18);
+    const grd=ctx.createRadialGradient(cx,gy,1,cx,gy,18*s);
     grd.addColorStop(0,'rgba('+col.rgb+','+(0.55*pulse).toFixed(3)+')');
     grd.addColorStop(0.55,'rgba('+col.rgb+','+(0.24*pulse).toFixed(3)+')');
     grd.addColorStop(1,'rgba('+col.rgb+',0)');
     ctx.fillStyle=grd;
-    ctx.beginPath(); ctx.ellipse(cx,gy,18,9.5,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx,gy,18*s,9.5*s,0,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='rgba('+col.rgb+','+(0.95*pulse).toFixed(3)+')';
-    ctx.lineWidth=2;
-    ctx.shadowColor='rgba('+col.rgb+',0.95)'; ctx.shadowBlur=9;
-    ctx.beginPath(); ctx.ellipse(cx,gy,12+wave*1.3,5+wave*0.5,0,0,Math.PI*2); ctx.stroke();
+    ctx.lineWidth=2*s;
+    ctx.shadowColor='rgba('+col.rgb+',0.95)'; ctx.shadowBlur=Math.round(9*s);
+    ctx.beginPath(); ctx.ellipse(cx,gy,(12+wave*1.3)*s,(5+wave*0.5)*s,0,0,Math.PI*2); ctx.stroke();
     ctx.restore();
-    ctx.strokeStyle=col.color; ctx.lineWidth=1.4; ctx.globalAlpha=0.65;
-    ctx.beginPath(); ctx.ellipse(cx,gy,8.5,3.4,0,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle=col.color; ctx.lineWidth=1.4*s; ctx.globalAlpha=0.65;
+    ctx.beginPath(); ctx.ellipse(cx,gy,8.5*s,3.4*s,0,0,Math.PI*2); ctx.stroke();
     ctx.globalAlpha=1;
   }
   // entities sorted by ground y (ball in the air drawn on top)
@@ -2700,64 +2776,76 @@ function render(){
     const p=e.p;
     const px=fieldToPx(p.x,p.y);
     const spr=getSprite(p);
-    const sx=Math.round(px.x-spr.width/2);
+    const s=sprScale;
+    const dw=Math.round(spr.width*s), dh=Math.round(spr.height*s);
+    const sx=Math.round(px.x-dw/2);
     const groundY=Math.round(px.y);
-    const dy=groundY - spr.height + 3 - Math.round(p.z*vScale*LIFT);
+    const dy=groundY - dh + Math.round(3*s) - Math.round(p.z*vScale*LIFT);
     const buffed=buffActive(p);
+    ctx.imageSmoothingEnabled=false; // 도트 스프라이트 확대 시에도 각진 픽셀 유지
     if(buffed){
       const col=buffCol(p);
       ctx.save();
-      ctx.shadowColor='rgba('+col.rgb+',0.95)'; ctx.shadowBlur=11;
-      ctx.drawImage(spr,sx,dy);
+      ctx.shadowColor='rgba('+col.rgb+',0.95)'; ctx.shadowBlur=Math.round(11*s);
+      ctx.drawImage(spr,sx,dy,dw,dh);
       ctx.restore();
     } else {
-      ctx.drawImage(spr,sx,dy);
+      ctx.drawImage(spr,sx,dy,dw,dh);
     }
   }
-  // overlays: stamina bar, buff tag, name, bubbles
+  // overlays: stamina bar, buff tag, name, bubbles — all offsets scale with dh so they stay above the head
   for(const p of onField()){
     const px=fieldToPx(p.x,p.y);
     const groundY=Math.round(px.y);
-    const topY=groundY - 24 - Math.round(p.z*vScale*LIFT);
+    const s=sprScale;
+    const dh=Math.round(26*s);
+    const lift=Math.round(p.z*vScale*LIFT);
+    const topY=groundY - dh + Math.round(3*s) - lift - Math.max(1,Math.round(s)); // just above the scaled sprite head
     const cx=Math.round(px.x);
     const buffed=buffActive(p);
     // stamina bar above the head (pixel segments)
-    const bw=14, bx=cx-7, by=topY-3;
-    ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(bx-1,by-1,bw+2,4);
+    const bw=Math.round(14*s), barH=Math.max(2,Math.round(2*s)), pad=Math.max(1,Math.round(s));
+    const bx=cx-Math.floor(bw/2), by=topY-Math.round(3*s);
+    ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(bx-pad,by-pad,bw+2*pad,barH+2*pad);
     const maxW=Math.max(1,Math.round(bw*p.maxSt/100));   // ceiling still available (shrinks as fatigue accumulates)
     const stW=Math.min(maxW,Math.round(bw*p.st/100));
     const stR=stFrac(p);
-    if(maxW<bw){ ctx.fillStyle='rgba(245,91,91,0.30)'; ctx.fillRect(bx+maxW,by,bw-maxW,2); } // worn-down max stamina zone
-    ctx.fillStyle='rgba(125,220,154,0.30)'; ctx.fillRect(bx,by,maxW,2);                       // refillable up to maxSt
+    if(maxW<bw){ ctx.fillStyle='rgba(245,91,91,0.30)'; ctx.fillRect(bx+maxW,by,bw-maxW,barH); } // worn-down max stamina zone
+    ctx.fillStyle='rgba(125,220,154,0.30)'; ctx.fillRect(bx,by,maxW,barH);                       // refillable up to maxSt
     ctx.fillStyle=stR>0.5?'#7ddc9a':stR>0.25?'#ffd45e':'#f55b5b';
-    ctx.fillRect(bx,by,stW,2);
-    // name
-    ctx.font='9px Galmuri11, Pretendard, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillStyle='rgba(8,16,12,0.75)'; ctx.fillText(p.name, cx+0.5, groundY+11.5);
-    ctx.fillStyle='rgba(232,243,236,0.88)'; ctx.fillText(p.name, cx, groundY+11);
+    ctx.fillRect(bx,by,stW,barH);
+    // name (below the feet, on the grass)
+    const nameY=groundY+Math.round(11*s);
+    ctx.font=Math.round(9*s)+'px Galmuri11, Pretendard, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='rgba(8,16,12,0.75)'; ctx.fillText(p.name, cx+0.5, nameY+0.5);
+    ctx.fillStyle='rgba(232,243,236,0.88)'; ctx.fillText(p.name, cx, nameY);
     if(p.team==='B'&&p.mental<70){
-      ctx.fillStyle='#9ad2ff'; ctx.font='8px Galmuri11, sans-serif'; ctx.fillText('💧'+Math.round(p.mental), cx, groundY+20);
+      ctx.fillStyle='#9ad2ff'; ctx.font=Math.round(8*s)+'px Galmuri11, sans-serif'; ctx.fillText('💧'+Math.round(p.mental), cx, groundY+Math.round(20*s));
     }
     if((touch.team===p.team&&touch.num===p.num)||(touch.team==='G'&&p.team==='B'&&p.role===touch.grp)){
       // 지목된 선수 표시: 발밑 금색 링 + 머리 위 화살표
-      ctx.strokeStyle='#ffd45e'; ctx.lineWidth=1.5;
-      ctx.beginPath(); ctx.ellipse(cx, groundY, 11, 4.5, 0, 0, Math.PI*2); ctx.stroke();
+      ctx.strokeStyle='#ffd45e'; ctx.lineWidth=1.5*s;
+      ctx.beginPath(); ctx.ellipse(cx, groundY, 11*s, 4.5*s, 0, 0, Math.PI*2); ctx.stroke();
       ctx.fillStyle='#ffd45e';
-      ctx.beginPath(); ctx.moveTo(cx-5, topY-24); ctx.lineTo(cx+5, topY-24); ctx.lineTo(cx, topY-18); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx-5*s, topY-24*s); ctx.lineTo(cx+5*s, topY-24*s); ctx.lineTo(cx, topY-18*s); ctx.closePath(); ctx.fill();
     }
-    if(buffed){ const col=buffCol(p); ctx.fillStyle=col.color; ctx.font='bold 9px Pretendard, sans-serif'; ctx.fillText('[버프+'+(p.buffBonus||0)+']', cx, topY-10); }
+    if(buffed){ const col=buffCol(p); ctx.fillStyle=col.color; ctx.font='bold '+Math.round(9*s)+'px Pretendard, sans-serif'; ctx.fillText('[버프+'+(p.buffBonus||0)+']', cx, topY-10*s); }
   }
   for(const p of onField()){
     if(!p.bubble) continue;
     const px=fieldToPx(p.x,p.y);
     const groundY=Math.round(px.y);
-    const topY=groundY - 24 - Math.round(p.z*vScale*LIFT);
-    ctx.font='10px Pretendard, sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
-    const tw=ctx.measureText(p.bubble).width+12;
-    const bx=clamp(Math.round(px.x-tw/2),2,w-tw-2), by=topY-42;
+    const s=sprScale;
+    const dh=Math.round(26*s);
+    const lift=Math.round(p.z*vScale*LIFT);
+    const topY=groundY - dh + Math.round(3*s) - lift - Math.max(1,Math.round(s));
+    const fs=Math.round(10*s), padX=Math.round(6*s), bh=Math.round(16*s), br=Math.round(7*s);
+    ctx.font=fs+'px Pretendard, sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    const tw=ctx.measureText(p.bubble).width+padX*2;
+    const bx=clamp(Math.round(px.x-tw/2),2,w-tw-2), by=topY-Math.round(42*s);
     ctx.fillStyle='rgba(255,255,255,0.95)';
-    rrect(bx,by,tw,16,7); ctx.fill();
-    ctx.fillStyle='#12241a'; ctx.fillText(p.bubble,bx+6,by+8.5);
+    rrect(bx,by,tw,bh,br); ctx.fill();
+    ctx.fillStyle='#12241a'; ctx.fillText(p.bubble,bx+padX,by+bh/2+0.5);
     ctx.textAlign='center';
   }
   if(G.banner){
@@ -2787,11 +2875,11 @@ cv.addEventListener('click',e=>{
   let best=null,bd=1e9;
   for(const p of onField()){
     const px=fieldToPx(p.x,p.y);
-    const sx=px.x, sy=px.y-13-p.z*vScale*LIFT;
+    const sx=px.x, sy=px.y-13*sprScale-p.z*vScale*LIFT; // scaled sprite torso centre
     const d=Math.hypot(sx-cx,sy-cy);
     if(d<bd){bd=d;best=p;}
   }
-  if(best&&bd<26) tapPlayer(best);
+  if(best&&bd<26*sprScale) tapPlayer(best);
 });
 // 2단계 지휘부 (1단계 주어 선택 · 2단계 명령 · 2단계 하위 목록: 위임)
 $('stagebody').addEventListener('click',e=>{
@@ -2833,6 +2921,8 @@ $('btnKick').addEventListener('click',()=>{
   initAudio();beep(880,0.12);beep(660,0.15,0.15);
 });
 $('btnRestart').addEventListener('click',()=>location.reload());
+// 난이도 5단계 버튼 (킥오프·종료 오버레이 공용)
+for(const b of document.querySelectorAll('[data-diff]')) b.addEventListener('click',()=>setDifficulty(+b.dataset.diff));
 
 /* ================= audio (guarded) ================= */
 let AC=null;
@@ -2870,7 +2960,7 @@ function loop(ts){
   }
 }
 placeFormation();
-updateScore();syncTactics();resize();refreshTouchUI();renderCooldown();
+updateScore();syncTactics();syncDiffUI();resize();refreshTouchUI();renderCooldown();
 tryLockLandscape();
 document.addEventListener('pointerdown',()=>{ if(isPortraitViewport()) tryLockLandscape(); },{once:true,passive:true});
 requestAnimationFrame(loop);
