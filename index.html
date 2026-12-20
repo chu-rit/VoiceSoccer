@@ -209,7 +209,7 @@ const LIFT=1.5;                                // how much height z is lifted on
 /* ================= squad ================= */
 function P(num,name,role,base,per){return{num,name,role,per,
   spd:base[0],pass:base[1],shoot:base[2],def:base[3],
-  st:100,mental:100,team:'B',x:0,y:0,z:0,vx:0,vy:0,vz:0,dvx:0,dvy:0,
+  st:100,maxSt:100,sprint:false,sprintCtx:'idle',exhausted:false,mental:100,team:'B',x:0,y:0,z:0,vx:0,vy:0,vz:0,dvx:0,dvy:0,
   bubble:null,bubbleT:0,buffUntil:0,buffMult:1,buffKind:'',
   passIgnoreUsed:false,scoldCount:0,lastScoldT:-99,cool:0,markId:null,boxMode:false,
   jumpCd:0,headCd:0,kickLock:0,touchCd:0,tackleCd:0,kickAnim:0,decideT:0,runDir:null};}
@@ -226,7 +226,7 @@ const blue=[
 const redNames={1:'오세림',2:'나도윤',3:'고익현',8:'유정식',10:'문성렬',11:'하재구'};
 function mkRed(num,role,base){return{num,name:redNames[num],role,per:'모범생',team:'R',
   spd:base[0],pass:base[1],shoot:base[2],def:base[3],
-  st:100,mental:100,x:0,y:0,z:0,vx:0,vy:0,vz:0,dvx:0,dvy:0,
+  st:100,maxSt:100,sprint:false,sprintCtx:'idle',exhausted:false,mental:100,x:0,y:0,z:0,vx:0,vy:0,vz:0,dvx:0,dvy:0,
   bubble:null,bubbleT:0,buffUntil:0,buffMult:1,buffKind:'',
   passIgnoreUsed:false,scoldCount:0,lastScoldT:-99,cool:0,markId:null,boxMode:false,
   jumpCd:0,headCd:0,kickLock:0,touchCd:0,tackleCd:0,kickAnim:0,decideT:0,runDir:null};}
@@ -302,17 +302,50 @@ function targetPos(p){
 let absT=0;
 function say(p,text,dur){p.bubble=text;p.bubbleT=dur||2.2;}
 function banner(msg,dur){G.banner=msg;G.bannerT=dur||1.2;}
+function stFrac(p){ return clamp(p.st/Math.max(1,p.maxSt),0,1); } // current stamina relative to this player's (shrinking) ceiling
 function speedOf(p){
-  const stF=0.6+0.4*(p.st/100), menF=p.team==='B'?(0.8+0.2*(p.mental/100)):1;
+  const stF=0.6+0.4*stFrac(p), menF=p.team==='B'?(0.8+0.2*(p.mental/100)):1;
   return 18.5*p.spd/75*stF*menF*(p.buffUntil>absT?p.buffMult:1);
 }
 function acc(p,base){ // accuracy multiplier
-  let m=base*(0.7+0.3*(p.mental/100))*(0.75+0.25*(p.st/100));
+  let m=base*(0.7+0.3*(p.mental/100))*(0.75+0.25*stFrac(p));
   if(p.buffUntil>absT) m*=p.buffMult;
   if(p.per==='모범생') m*=1.08;
   return m;
 }
 function massOf(p){ return 1 + p.def*0.003 + p.st*0.002; } // stronger players shove more in body duels
+
+/* ================= movement mode (sprint / walk) & two-tier stamina ================= */
+const WALK_MUL=0.57;                    // walking pace is ~57% of the sprint pace
+const ST_LOW=10, ST_HIGH=22;            // exhausted at st<=10 (forced walk) until st>=22 (hysteresis)
+const ST_DRAIN={dribble:3.0, press:2.6, recovery:2.3, run:2.3, chase:2.2, sprint:2.2, gk:1.5}; // st per second while sprinting
+const ST_REC_WALK=1.8, ST_REC_STAND=2.5; // st per second recovered while walking / standing
+const MAXST_FLOOR=48;                   // fatigue ceiling floor
+const MAXST_DECAY_T=0.11, MAXST_DECAY_SPRINT=0.10, MAXST_DECAY_WALK=0.025; // maxSt lost per second of play: time + effort
+// does this player want to sprint? coach-targeted buff = always pushing, unless out of gas
+function wantsSprint(p,base){
+  if(p.exhausted) return false;
+  if(base) return true;
+  return p.team==='B'&&p.buffUntil>absT;
+}
+function exertMax(p,amt){ // body duels (tackles, headers, jumps) chip away at the ceiling
+  p.maxSt=clamp(p.maxSt-amt,MAXST_FLOOR,100);
+  if(p.st>p.maxSt) p.st=p.maxSt;
+}
+function updateStamina(p,dt){
+  const moving=Math.hypot(p.dvx,p.dvy)>1.0;
+  if(p.sprint){
+    const rate=ST_DRAIN[p.sprintCtx]||ST_DRAIN.sprint;
+    p.st=clamp(p.st-rate*dt,0,p.maxSt);
+  }else{
+    p.st=Math.min(p.maxSt,p.st+(moving?ST_REC_WALK:ST_REC_STAND)*dt);
+  }
+  // accumulating fatigue: time on the pitch + effort lowers the ceiling for the rest of the match
+  const decay=MAXST_DECAY_T+(p.sprint?MAXST_DECAY_SPRINT:moving?MAXST_DECAY_WALK:0);
+  const before=p.maxSt;
+  p.maxSt=clamp(p.maxSt-decay*dt,MAXST_FLOOR,100);
+  if(p.maxSt<before&&p.st>p.maxSt) p.st=p.maxSt;
+}
 
 /* ================= ball control (derived, no magnet) ================= */
 function computeCarrier(){
@@ -339,14 +372,16 @@ function computeCarrier(){
 }
 
 /* ================= AI steering ================= */
-function steer(p,dvx,dvy){ p.dvx=dvx; p.dvy=dvy; }
-function moveTo(p,tx,ty,dt,eff){
+function steer(p,dvx,dvy){ p.dvx=dvx; p.dvy=dvy; if(!dvx&&!dvy){ p.sprint=false; p.sprintCtx='idle'; } }
+function moveTo(p,tx,ty,dt,eff,sprintWant,ctx){
   const dx=tx-p.x, dy=ty-p.y, d=Math.hypot(dx,dy);
-  const sp=speedOf(p)*eff;
-  if(d<0.25||sp<0.01){ p.dvx=0; p.dvy=0; return; }
+  // sprint only when there is real ground to cover; close to the target the player settles into a walk
+  const sprint=!!sprintWant&&!p.exhausted&&d>1.5;
+  p.sprint=sprint; p.sprintCtx=sprint?(ctx||'run'):'walk';
+  const sp=speedOf(p)*eff*(sprint?1:WALK_MUL);
+  if(d<0.25||sp<0.01){ p.dvx=0; p.dvy=0; if(!sprint){ p.sprintCtx='idle'; } return; }
   const f=Math.min(1, d/(sp*0.25+0.001)); // ease into arrival
   p.dvx=dx/d*sp*f; p.dvy=dy/d*sp*f;
-  p.st=clamp(p.st-0.8*dt*eff,5,100);
 }
 function nearestOpp(p){
   const o=onField().filter(q=>q.team!==p.team);
@@ -641,7 +676,7 @@ function doHeader(p){
   const b=G.ball, bl=p.team==='B';
   const gx=bl?FW:0;
   const distGoal=Math.hypot(gx-p.x, 50-p.y);
-  p.headCd=0.55; p.kickLock=0.4; p.kickAnim=0.14;
+  p.headCd=0.55; p.kickLock=0.4; p.kickAnim=0.14; exertMax(p,0.2);
   const accv=clamp(acc(p,1),0.3,1.05);
   if(p.role==='GK'){
     // keeper punches clear: wide and high, away from own goal
@@ -977,7 +1012,7 @@ function carrierTouch(p,dir){
   const dx=b.x-p.x, dy=b.y-p.y;
   const ahead=dx*dir.x+dy*dir.y;
   if(ahead<-0.2) return; // never knock the ball backwards while chasing it
-  const target=speedOf(p)*1.1+0.8;
+  const target=speedOf(p)*(p.sprint?1:WALK_MUL)*1.1+0.8;
   const vAlong=b.vx*dir.x+b.vy*dir.y;
   if(ahead>3.0&&vAlong>target*0.85) return;
   // impulse: knock the ball ahead so it rolls on its own and the player chases it
@@ -1010,9 +1045,12 @@ function carrierAI(p,dt){
   }
   const bdx=b.x-p.x, bdy=b.y-p.y; const bd=Math.hypot(bdx,bdy)||1;
   const ahead=bdx*dirx+bdy*diry;
+  // movement mode: dribbling is a sprint, except when holding up play (timekill) or out of gas
+  const sprint=!hold&&!p.exhausted;
+  p.sprint=sprint; p.sprintCtx=sprint?'dribble':'walk';
   let eff=1.03;
-  if(G.tactic.timekill&&bl){ eff=0.5; }
-  const sp=speedOf(p)*eff;
+  if(hold){ eff=0.95; }
+  const sp=speedOf(p)*eff*(sprint?1:WALK_MUL);
   if(bd<1.3||ahead>0.3){
     // ball at the feet or ahead: dribble toward the goal (impulses on the ball)
     steer(p, dirx*sp*(bd>5?1.12:1), diry*sp*(bd>5?1.12:1));
@@ -1028,7 +1066,6 @@ function carrierAI(p,dt){
     if(bd<CONTROL_R&&ahead>-0.2) carrierTouch(p,{x:dirx,y:diry});
   }
   p.runDir={x:dirx,y:diry};
-  p.st=clamp(p.st-1.1*dt,5,100);
   // ---- decisions: read the picture (shot quality, open passing lanes, box runners), not a coin flip ----
   p.decideT=(p.decideT||0)+dt;
   const gap=(bl&&G.tactic.onetouch)?0.28:0.42;
@@ -1114,6 +1151,7 @@ function tackleAttempt(p,c){
   if(db<R_PLAYER+R_BALL+1.7){
     p.tackleCd=0.5; p.kickAnim=0.14;
     p.vx+=(b.x-p.x)*1.1; p.vy+=(b.y-p.y)*1.1; // lunge in
+    exertMax(p,0.25); // duel effort accumulates fatigue
     const chance=clamp((p.def*acc(p,1)*(p.per==='투지형'?1.15:1)-c.spd*0.25)/100,0.08,0.85);
     if(Math.random()<chance){
       const dx=c.x-p.x, dy=c.y-p.y; const dl=Math.hypot(dx,dy)||1;
@@ -1129,7 +1167,7 @@ function tackleAttempt(p,c){
 function supportAI(p,dt){
   // recompute the off-ball target at ~4Hz; move toward the cached point every frame (no jitter)
   p.supT=(p.supT||0)-dt;
-  if(p.supT>0&&p.supTX!=null){ moveTo(p,p.supTX,p.supTY,dt,0.88); return; }
+  if(p.supT>0&&p.supTX!=null){ moveTo(p,p.supTX,p.supTY,dt,0.88,wantsSprint(p,p.supPen||G.ball.passTo===p),p.supPen?'run':'support'); return; }
   p.supT=0.22+Math.random()*0.06;
   const b=G.ball, bl=p.team==='B';
   const dir=bl?1:-1, gx=bl?FW:0;
@@ -1209,8 +1247,9 @@ function supportAI(p,dt){
     }
     tx=bx; ty=by;
   }
-  p.supTX=tx; p.supTY=ty;
-  moveTo(p,tx,ty,dt,0.88);
+  p.supTX=tx; p.supTY=ty; p.supPen=penetrating;
+  // off-ball support walks to keep shape; only a penetrating run or running onto a pass is a sprint
+  moveTo(p,tx,ty,dt,0.88,wantsSprint(p,penetrating||G.ball.passTo===p),penetrating?'run':'support');
 }
 function mostDangerousOpp(p,bl){
   const ownX=bl?0:FW, ctrl=G.ctrl;
@@ -1236,7 +1275,8 @@ function defendAI(p,dt){
     if(m){
       const dx=ownX-m.x, dy=50-m.y; const dl=Math.hypot(dx,dy)||1;
       const stand=delayTactic?5.2:4.4;
-      moveTo(p, m.x+dx/dl*stand, m.y+dy/dl*stand, dt, delayTactic?0.92:1);
+      const mtx=m.x+dx/dl*stand, mty=m.y+dy/dl*stand;
+      moveTo(p, mtx, mty, dt, delayTactic?0.92:1, wantsSprint(p,!delayTactic&&Math.hypot(mtx-p.x,mty-p.y)>8), 'chase');
       if(ctrl===m&&!delayTactic) tackleAttempt(p,m);
       return;
     }
@@ -1251,7 +1291,7 @@ function defendAI(p,dt){
   const chasers=(p.team==='B'&&G.tactic.press>0)?2:(p.per==='투지형'?2:1);
   const isChaser=mates.indexOf(p)<chasers;
   const oppHasBall=!!(ctrl&&ctrl.team!==p.team);
-  let tx,ty,eff=1;
+  let tx,ty,eff=1,wantSprint=false,sctx='run',chaseLoose=false;
   if(isChaser){
     if(oppHasBall){
       if(delayTactic){
@@ -1265,6 +1305,9 @@ function defendAI(p,dt){
         tx=ctrl.x+ctrl.vx*0.15; ty=ctrl.y+ctrl.vy*0.15;
       }
     } else { tx=ix; ty=iy; }
+    // chasing the ball/carrier is a sprint; jockeying in delay defence is a walk, and press tactic costs a bit more
+    wantSprint=!(oppHasBall&&delayTactic);
+    sctx=(bl&&G.tactic.press>0&&oppHasBall)?'press':'chase';
   } else {
     // ---- off-ball defenders: compact goal-side block, cutting the dangerous passing lane ----
     const tp=targetPos(p);
@@ -1300,13 +1343,16 @@ function defendAI(p,dt){
         tx=clamp(tx,tp.x-lim,tp.x+lim); ty=clamp(ty,tp.y-lim,tp.y+lim);
       }
     } else if(!ctrl){
-      if(Math.hypot(b.x-ownX,b.y-50)<24&&Math.hypot(b.x-p.x,b.y-p.y)<14){ tx=b.x; ty=b.y; eff=1; }
-      else if(Math.abs(ownX-b.x)<18&&Math.abs(b.y-50)<20&&Math.hypot(b.x-p.x,b.y-p.y)<12){ tx=b.x; ty=b.y; eff=1; }
+      if(Math.hypot(b.x-ownX,b.y-50)<24&&Math.hypot(b.x-p.x,b.y-p.y)<14){ tx=b.x; ty=b.y; eff=1; chaseLoose=true; }
+      else if(Math.abs(ownX-b.x)<18&&Math.abs(b.y-50)<20&&Math.hypot(b.x-p.x,b.y-p.y)<12){ tx=b.x; ty=b.y; eff=1; chaseLoose=true; }
     }
     tx=clamp(tx,2,FW-2); ty=clamp(ty,2,FH-2);
+    // off-ball defenders walk inside the block; only an urgent recovery run back into position is a sprint
+    if(oppHasBall&&!delayTactic&&Math.hypot(tx-p.x,ty-p.y)>12){ wantSprint=true; sctx='recovery'; }
+    else if(chaseLoose&&Math.hypot(tx-p.x,ty-p.y)>4){ wantSprint=true; sctx='chase'; }
   }
   if(oppHasBall&&!delayTactic) tackleAttempt(p,ctrl);
-  moveTo(p,tx,ty,dt,eff);
+  moveTo(p,tx,ty,dt,eff,wantsSprint(p,wantSprint),sctx);
 }
 function gkAI(p,dt){
   const b=G.ball, bl=p.team==='B', ownX=bl?0:FW, dir=bl?1:-1;
@@ -1315,7 +1361,7 @@ function gkAI(p,dt){
   const toward=(bl&&b.vx<-3)||(!bl&&b.vx>3);
   const shotAtMe=!!(b.shot&&b.shooter&&b.shooter.team!==p.team&&toward&&Math.abs(b.vx)>8);
   const dGoal=Math.hypot(b.x-ownX,b.y-50);
-  let tx=ownX+dir*6.8, ty=clamp(50+(b.y-50)*0.42,36,64), eff=1.0;
+  let tx=ownX+dir*6.8, ty=clamp(50+(b.y-50)*0.42,36,64), eff=1.0, gkWant=false;
   if(shotAtMe){
     // reaction delay: the keeper only starts moving to the predicted crossing after ~0.1s
     if(!p.rxSeen){ p.rxSeen=true; p.rxT=0; }
@@ -1325,7 +1371,7 @@ function gkAI(p,dt){
       if(tc>0&&tc<1.0){
         ty=clamp(b.y+b.vy*tc,GOAL_Y1-1.5,GOAL_Y2+1.5);
         tx=ownX+dir*(Math.abs(b.x-ownX)<12?3.2:5.6);
-        eff=1.05;
+        eff=1.05; gkWant=true;
       }
     }
   } else {
@@ -1341,15 +1387,14 @@ function gkAI(p,dt){
       eff=1.0;
     } else if(!G.ctrl&&!b.shot&&dGoal<22&&b.z<2.0&&Math.hypot(b.x-p.x,b.y-p.y)<15&&!G.setPiece){
       // loose ball in the six-yard area: come and claim it
-      tx=bl?clamp(b.x-1.5,3.5,22):clamp(b.x+1.5,FW-22,FW-3.5); ty=clamp(b.y,34,66); eff=1.25;
+      tx=bl?clamp(b.x-1.5,3.5,22):clamp(b.x+1.5,FW-22,FW-3.5); ty=clamp(b.y,34,66); eff=1.25; gkWant=true;
     } else if(ownBall){
       // push up as a safe outlet while we have the ball
       tx=ownX+dir*clamp(8+Math.abs(G.ctrl.x-ownX)*0.05,6.5,15);
       ty=clamp(50+(b.y-50)*0.35,38,62);
     }
   }
-  moveTo(p,tx,ty,dt,eff);
-  p.st=clamp(p.st-0.4*dt,5,100);
+  moveTo(p,tx,ty,dt,eff,wantsSprint(p,gkWant),gkWant?'gk':'walk');
 }
 function tryJump(p){
   if(p.z>0||p.jumpCd>0) return;
@@ -1363,7 +1408,7 @@ function tryJump(p){
   if(Math.hypot(cx,cy)>HEAD_REACH+0.5) return;
   const pz=b.z+b.vz*tca-0.5*G_BALL*tca*tca;
   if(pz<1.5||pz>H_PLAYER+JUMP_APEX+0.55) return;
-  p.vz=JUMP_V; p.jumpCd=0.9; p.z=0.001;
+  p.vz=JUMP_V; p.jumpCd=0.9; p.z=0.001; exertMax(p,0.15);
 }
 // keeper outlet: only a genuinely open mate is worth a short roll out; a marked defender near the box is a trap
 function gkBestOutlet(p){
@@ -1473,6 +1518,11 @@ function update(dt){
     if(p.jumpCd>0)p.jumpCd-=dt;
     if(p.kickAnim>0)p.kickAnim-=dt;
   }
+  // movement mode reset + stamina hysteresis: out of gas at ST_LOW → forced walk until recovered to ST_HIGH
+  for(const p of onField()){
+    if(p.st<=ST_LOW) p.exhausted=true; else if(p.st>=ST_HIGH) p.exhausted=false;
+    p.sprint=false; p.sprintCtx='idle';
+  }
   // keeper holding the ball (hands, not owner): pinned to the keeper, released within 0.9s
   if(G.gkHold){
     const h=G.gkHold, p=h.gk;
@@ -1516,6 +1566,8 @@ function update(dt){
     gkAI(p,dt);
   }
   for(const p of onField()) tryJump(p);
+  // ---- stamina: sprint drains st, walking/standing recovers up to maxSt, and maxSt slowly wears down
+  for(const p of onField()) updateStamina(p,dt);
 
   // ---- integrate players: acceleration-limited velocity, momentum, jump gravity
   for(const p of onField()){
@@ -1575,6 +1627,8 @@ function endPeriod(){
 }
 function startHalftime(){
   G.phase='half';
+  // halftime: st refills to the current ceiling (maxSt is fatigue accumulated over the match, so it stays)
+  for(const p of onField()){ p.st=p.maxSt; p.exhausted=false; p.sprint=false; p.sprintCtx='idle'; }
   $('phaseLbl').textContent='하프타임';
   $('halfTitle').textContent='하프타임 라커룸';
   const posTot=G.stats.posB+G.stats.posR||1;
@@ -1749,7 +1803,7 @@ function applyTargeted(p,c){
   if(p.per==='유리멘탈'&&c.praise)mult=1.25*1.5;
   p.buffUntil=absT+6; p.buffMult=mult;
   p.buffKind=c.praise?'칭찬':c.scold?'질책':c.wantShoot?'슈팅':c.wantMark||c.wantDelay?'수비':'지시';
-  p.st=clamp(p.st-8,5,100);
+  p.st=clamp(p.st-8,0,p.maxSt);
   if(c.praise)p.mental=clamp(p.mental+12,0,100);
   if(c.scold)p.mental=clamp(p.mental-(p.per==='유리멘탈'?22:12),10,100);
   if(c.wantMark&&c.oppTarget){ G.marks[p.num]=c.oppTarget; p.markId=c.oppTarget; }
@@ -1779,7 +1833,7 @@ function doSub(outTok,inTok){
   if(out.on&&inn&&!inn.on){
     out.on=false;inn.on=true;
     const sx=out.x,sy=out.y;
-    inn.x=sx;inn.y=sy;inn.z=0;inn.vx=0;inn.vy=0;inn.vz=0;inn.st=100;inn.buffUntil=0;
+    inn.x=sx;inn.y=sy;inn.z=0;inn.vx=0;inn.vy=0;inn.vz=0;inn.maxSt=100;inn.st=100;inn.exhausted=false;inn.sprint=false;inn.buffUntil=0;
     inn.role=out.role; inn.slotI=out.slotI;
     say(inn,'들어갑니다!',2.5); say(out,'수고했습니다',2);
     toast(`교체 완료: ${out.name} → ${inn.name}`);
@@ -1971,7 +2025,7 @@ function poseOf(p){
   if(p.z>0.12) return 3;
   if(p.kickAnim>0) return 4;
   const sp=Math.hypot(p.vx,p.vy);
-  if(sp>2.2) return 1+(Math.floor(absT*9+p.num*0.37)&1);
+  if(sp>2.2) return 1+(Math.floor(absT*clamp(sp*0.49,3,12)+p.num*0.37)&1); // stride cadence scales with actual speed (walk slower, sprint faster)
   return 0;
 }
 function getSprite(p){
@@ -2154,8 +2208,12 @@ function render(){
     // stamina bar above the head (pixel segments)
     const bw=14, bx=cx-7, by=topY-3;
     ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(bx-1,by-1,bw+2,4);
-    const stW=Math.round(bw*p.st/100);
-    ctx.fillStyle=p.st>50?'#7ddc9a':p.st>25?'#ffd45e':'#f55b5b';
+    const maxW=Math.max(1,Math.round(bw*p.maxSt/100));   // ceiling still available (shrinks as fatigue accumulates)
+    const stW=Math.min(maxW,Math.round(bw*p.st/100));
+    const stR=stFrac(p);
+    if(maxW<bw){ ctx.fillStyle='rgba(245,91,91,0.30)'; ctx.fillRect(bx+maxW,by,bw-maxW,2); } // worn-down max stamina zone
+    ctx.fillStyle='rgba(125,220,154,0.30)'; ctx.fillRect(bx,by,maxW,2);                       // refillable up to maxSt
+    ctx.fillStyle=stR>0.5?'#7ddc9a':stR>0.25?'#ffd45e':'#f55b5b';
     ctx.fillRect(bx,by,stW,2);
     // name
     ctx.font='9px Galmuri11, Pretendard, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
