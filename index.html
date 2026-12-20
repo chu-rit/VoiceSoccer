@@ -526,6 +526,7 @@ function evalPassOptions(p,opts){
     if(through) s+=(m.role==='FW'?11:7)+Math.min(8,room*0.45)+Math.max(0,m.vx*dir)*0.3;
     if(open<4&&!through) s-=8;             // a marked mate is a poor receiver unless the ball goes into space
     s+=p.pass*0.015*open;                  // good passers find the open man more reliably
+    s+=clamp(stFrac(m)-0.5,-0.5,0.5)*5;    // a fresher mate is a better outlet (slight: ±2.5)
     if(buffed&&blocked===0) s+=2.5;        // a coach-buffed player picks out the safe option
     if(bl&&G.tactic.timekill)s-=fwd*1.5;
     else if(fwd<0)s+=fwd*0.5;              // even when allowed, a backward option must clearly beat the forward ones
@@ -1022,6 +1023,26 @@ function carrierTouch(p,dir){
   b.lastTouch=p; b.passTo=null; b.shot=false; b.gkMissed=null; b.stillT=0;
   p.touchCd=0.17+Math.random()*0.05; p.kickLock=0.14; p.kickAnim=0.1;
 }
+// Should the carrier sprint with the ball, or walk it to save stamina?
+// Walk when there is no pressure and no turning point; sprint when a defender is on him,
+// a clear road into the box opens, the counter is on, or the coach called him out (timekill = walk).
+function dribbleSprint(p,oppD){
+  if(p.exhausted) return false;
+  const bl=p.team==='B', dir=bl?1:-1, gx=bl?FW:0, b=G.ball;
+  if(bl&&G.tactic.timekill) return false;
+  if(bl&&p.buffUntil>absT) return true;                    // coach-targeted buff: push hard
+  if(oppD<9.5) return true;                                // defender closing in: dribble away at speed
+  const dGoal=Math.hypot(gx-b.x,50-b.y);
+  if(dGoal<50&&laneBlockers(p,gx,50,5.0)===0) return true; // open road to goal in range: drive at it
+  if(bl?b.x>150:b.x<50) return true;                       // carrying it into the box
+  let oppBetween=0;                                         // opponents between the ball and their goal
+  for(const q of onField()){
+    if(q.team===p.team||q.role==='GK') continue;
+    if((q.x-b.x)*dir>0) oppBetween++;
+  }
+  if(oppBetween<=2) return true;                           // their line is broken: counter-attack
+  return false;
+}
 function carrierAI(p,dt){
   const b=G.ball, bl=p.team==='B';
   const gx=bl?FW:0, dir=bl?1:-1;
@@ -1043,10 +1064,11 @@ function carrierAI(p,dt){
       const l=Math.hypot(dirx,diry)||1; dirx/=l; diry/=l;
     }
   }
+  const no=opp; const oppD=Math.hypot(no.x-p.x,no.y-p.y);
   const bdx=b.x-p.x, bdy=b.y-p.y; const bd=Math.hypot(bdx,bdy)||1;
   const ahead=bdx*dirx+bdy*diry;
-  // movement mode: dribbling is a sprint, except when holding up play (timekill) or out of gas
-  const sprint=!hold&&!p.exhausted;
+  // movement mode: walk the ball to save legs when there is time and space; sprint only when it matters
+  const sprint=dribbleSprint(p,oppD);
   p.sprint=sprint; p.sprintCtx=sprint?'dribble':'walk';
   let eff=1.03;
   if(hold){ eff=0.95; }
@@ -1068,12 +1090,13 @@ function carrierAI(p,dt){
   p.runDir={x:dirx,y:diry};
   // ---- decisions: read the picture (shot quality, open passing lanes, box runners), not a coin flip ----
   p.decideT=(p.decideT||0)+dt;
-  const gap=(bl&&G.tactic.onetouch)?0.28:0.42;
+  // tired legs: a gassed carrier looks to release the ball sooner and less often goes it alone
+  const stLow=p.exhausted?1:clamp((40-p.st)/28,0,1); // 0 at st>=40 → 1 at st<=12
+  const gap=((bl&&G.tactic.onetouch)?0.28:0.42)*(1-0.45*stLow);
   if(p.decideT<gap) return;
   p.decideT=0;
   const ev=shotEval(p);
   const dGoal=ev.dGoal;
-  const no=nearestOpp(p); const oppD=Math.hypot(no.x-p.x,no.y-p.y);
   const pressured=oppD<8.5;
   const closePress=oppD<5.5;
 
@@ -1095,6 +1118,7 @@ function carrierAI(p,dt){
     if(bl&&G.tactic.onetouch) pShoot*=0.85;
     if(bl&&G.tactic.timekill) pShoot*=0.08;
     if(ev.blockers>0) pShoot*=0.25;       // a defender in the lane: don't blast into a wall
+    if(stLow>0) pShoot*=(1-0.5*stLow);    // low stamina: less willing to take it on alone
     if(dGoal<15&&ev.blockers===0) pShoot=Math.max(pShoot,0.82);
     pShoot=clamp(pShoot,0,0.97);
   }
@@ -1117,6 +1141,7 @@ function carrierAI(p,dt){
     else if(p.per==='유리멘탈'&&p.mental<70) pPass+=0.16;
     if(buffed&&(p.buffKind==='지시'||p.buffKind==='칭찬')) pPass+=0.16;
     if(buffed&&p.buffKind==='슈팅') pPass-=0.14;
+    if(stLow>0) pPass+=0.55*stLow;         // low stamina: pass first, dribble less
     if(top.fwd<=0) pPass*=0.55;            // a backward pass must be clearly better (no unjustified back pass)
     pPass=clamp(pPass,0,0.96);
   }
@@ -1133,8 +1158,8 @@ function carrierAI(p,dt){
   if(pShoot>0.36&&pShoot>=pPass&&(pShoot>0.55||closePress||dGoal<18||ev.blockers===0)){
     doShoot(p); return;
   }
-  // 3) pass when a mate (or the space ahead of him) is the better option
-  if(top&&pPass>0.3&&(pPass>=pShoot-0.05||closePress||(bl&&G.tactic.onetouch))){
+  // 3) pass when a mate (or the space ahead of him) is the better option (tired carriers accept a thinner edge)
+  if(top&&pPass>0.3&&(pPass>=pShoot-0.05-0.35*stLow||closePress||(bl&&G.tactic.onetouch))){
     if(p.per==='독불장군'&&p.passIgnoreUsed===false&&!buffed&&!closePress){
       p.passIgnoreUsed=true; say(p,'내가 다 털고 갈게요',2);
     } else {
@@ -1167,7 +1192,7 @@ function tackleAttempt(p,c){
 function supportAI(p,dt){
   // recompute the off-ball target at ~4Hz; move toward the cached point every frame (no jitter)
   p.supT=(p.supT||0)-dt;
-  if(p.supT>0&&p.supTX!=null){ moveTo(p,p.supTX,p.supTY,dt,0.88,wantsSprint(p,p.supPen||G.ball.passTo===p),p.supPen?'run':'support'); return; }
+  if(p.supT>0&&p.supTX!=null){ moveTo(p,p.supTX,p.supTY,dt,0.88,wantsSprint(p,p.supSprint||G.ball.passTo===p),p.supPen?'run':'support'); return; }
   p.supT=0.22+Math.random()*0.06;
   const b=G.ball, bl=p.team==='B';
   const dir=bl?1:-1, gx=bl?FW:0;
@@ -1248,8 +1273,13 @@ function supportAI(p,dt){
     tx=bx; ty=by;
   }
   p.supTX=tx; p.supTY=ty; p.supPen=penetrating;
-  // off-ball support walks to keep shape; only a penetrating run or running onto a pass is a sprint
-  moveTo(p,tx,ty,dt,0.88,wantsSprint(p,penetrating||G.ball.passTo===p),penetrating?'run':'support');
+  // off-ball support walks to hold shape and recover; it sprints into a penetrating run only when the run is real:
+  // not while the build-up is still deep, not into a covered pass lane, not into traffic, not when gassed (st<35)
+  let runSprint=false;
+  if(p.boxMode&&bl&&!hold) runSprint=true;   // coach ordered him into the box
+  else if(penetrating&&p.st>=35&&adv>=78&&laneBlockers(p,tx,ty,2.6)===0&&openSpaceAt(p,tx,ty)>=7) runSprint=true;
+  p.supSprint=runSprint;
+  moveTo(p,tx,ty,dt,0.88,wantsSprint(p,runSprint||G.ball.passTo===p),runSprint?'run':'support');
 }
 function mostDangerousOpp(p,bl){
   const ownX=bl?0:FW, ctrl=G.ctrl;
@@ -1276,7 +1306,9 @@ function defendAI(p,dt){
       const dx=ownX-m.x, dy=50-m.y; const dl=Math.hypot(dx,dy)||1;
       const stand=delayTactic?5.2:4.4;
       const mtx=m.x+dx/dl*stand, mty=m.y+dy/dl*stand;
-      moveTo(p, mtx, mty, dt, delayTactic?0.92:1, wantsSprint(p,!delayTactic&&Math.hypot(mtx-p.x,mty-p.y)>8), 'chase');
+      const dMark=Math.hypot(mtx-p.x,mty-p.y);
+      const markDanger=Math.abs(ownX-m.x)<66;
+      moveTo(p, mtx, mty, dt, delayTactic?0.92:1, wantsSprint(p,!delayTactic&&dMark>8&&(markDanger||(bl&&G.tactic.press>0))), 'chase');
       if(ctrl===m&&!delayTactic) tackleAttempt(p,m);
       return;
     }
@@ -1291,6 +1323,10 @@ function defendAI(p,dt){
   const chasers=(p.team==='B'&&G.tactic.press>0)?2:(p.per==='투지형'?2:1);
   const isChaser=mates.indexOf(p)<chasers;
   const oppHasBall=!!(ctrl&&ctrl.team!==p.team);
+  const pressTac=bl&&G.tactic.press>0;
+  const ballOwnDist=Math.abs(ownX-b.x);
+  const dangerZone=ballOwnDist<66;      // ball inside our defensive third / around our box
+  const dToBall=Math.hypot(b.x-p.x,b.y-p.y);
   let tx,ty,eff=1,wantSprint=false,sctx='run',chaseLoose=false;
   if(isChaser){
     if(oppHasBall){
@@ -1305,9 +1341,14 @@ function defendAI(p,dt){
         tx=ctrl.x+ctrl.vx*0.15; ty=ctrl.y+ctrl.vy*0.15;
       }
     } else { tx=ix; ty=iy; }
-    // chasing the ball/carrier is a sprint; jockeying in delay defence is a walk, and press tactic costs a bit more
-    wantSprint=!(oppHasBall&&delayTactic);
-    sctx=(bl&&G.tactic.press>0&&oppHasBall)?'press':'chase';
+    // don't burn legs on a hopeless chase: sprint only when the ball can actually be won — inside our danger
+    // zone, close enough to tackle, under the press tactic — or when chasing a reachable loose ball
+    if(oppHasBall){
+      wantSprint=!delayTactic&&(dangerZone||dToBall<13||pressTac);
+    } else {
+      wantSprint=dToBall<18||dangerZone;
+    }
+    sctx=(pressTac&&oppHasBall)?'press':'chase';
   } else {
     // ---- off-ball defenders: compact goal-side block, cutting the dangerous passing lane ----
     const tp=targetPos(p);
@@ -1315,7 +1356,6 @@ function defendAI(p,dt){
     const wT=bl?G.tactic.width:0;
     const compact=wT<0?0.66:wT>0?0.84:0.76;
     ty=50+(ty-50)*compact+(b.y-50)*0.1;
-    const ballOwnDist=Math.abs(ownX-b.x);
     // stay on the goal side of the ball (never ahead of it toward the opponent goal) while it is in open play
     if(ballOwnDist>20){
       const maxAdvX=b.x-atkDir*4;
@@ -1347,9 +1387,11 @@ function defendAI(p,dt){
       else if(Math.abs(ownX-b.x)<18&&Math.abs(b.y-50)<20&&Math.hypot(b.x-p.x,b.y-p.y)<12){ tx=b.x; ty=b.y; eff=1; chaseLoose=true; }
     }
     tx=clamp(tx,2,FW-2); ty=clamp(ty,2,FH-2);
-    // off-ball defenders walk inside the block; only an urgent recovery run back into position is a sprint
-    if(oppHasBall&&!delayTactic&&Math.hypot(tx-p.x,ty-p.y)>12){ wantSprint=true; sctx='recovery'; }
-    else if(chaseLoose&&Math.hypot(tx-p.x,ty-p.y)>4){ wantSprint=true; sctx='chase'; }
+    // off-ball defenders walk inside the block to hold shape; only a danger-zone recovery run back into
+    // position (or a reachable loose ball) is a sprint
+    const dTarget=Math.hypot(tx-p.x,ty-p.y);
+    if(oppHasBall&&!delayTactic&&dTarget>12&&(dangerZone||pressTac)){ wantSprint=true; sctx='recovery'; }
+    else if(chaseLoose&&dTarget>4){ wantSprint=true; sctx='chase'; }
   }
   if(oppHasBall&&!delayTactic) tackleAttempt(p,ctrl);
   moveTo(p,tx,ty,dt,eff,wantsSprint(p,wantSprint),sctx);
