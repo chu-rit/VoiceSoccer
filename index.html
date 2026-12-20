@@ -17,6 +17,10 @@
     --gold:#ffd45e; --buff:#ffe27a;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  /* iOS Safari: 90도 회전 셸 + 빠른 탭에서 버튼 씹힘 방지 — 선택/콜아웃/더블탭확대 차단 */
+  button, .sbtn, #btnMic, #btnBack, #btnKick, #btnRestart, #btnSecond, [data-diff], #side, #stagebody, #toast, .overlay, #ovReady, #ovHalf, #ovSo, #ovEnd{
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;
+  }
   html,body{margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#07110c;}
   body{
     background:var(--pitch); color:var(--ink);
@@ -79,6 +83,7 @@
   #toast{
     flex:0 0 auto; height:15px; line-height:15px; font-size:11px; color:var(--gold); text-align:center;
     font-family:'Pretendard',sans-serif; margin-bottom:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    pointer-events:none;
   }
   /* ── 지휘부 2단계 전환 헤더: 주어 → 명령 ── */
   #stagehead{
@@ -1844,7 +1849,7 @@ function startSecondHalf(){
   $('phaseLbl').textContent='후반';
   resetKickoff('R');
 }
-$('btnSecond').addEventListener('click',()=>{ if(G.phase==='half')startSecondHalf(); });
+onTap($('btnSecond'),()=>{ if(G.phase==='half')startSecondHalf(); });
 function startGolden(){
   G.phase='golden';G.t=0;
   $('phaseLbl').textContent='골든골 연장 30초';
@@ -1961,7 +1966,7 @@ function parseAndRun(raw){
   if(/시간|볼키/.test(t)&&/끌/.test(t)) run(()=>{G.tactic.timekill=!G.tactic.timekill;syncTactics();},'시간 끌기');
   if(!targeted&&/지연|뺏지\s*말고|길만\s*막/.test(t)){ const nd=!G.tactic.delay; G.tactic.delay=nd; syncTactics(); acted.push(nd?'지연 수비':'지연 해제'); }
   const praise=/칭찬|잘했|좋아|훌륭|멋있|굿|최고/.test(t);
-  const scold=/제대로|뭐하|혼나|정신|집중|왜그래|어이/.test(t.replace(/수비\s*집중/g,' '));
+  const scold=/제대로|뭐하|혼나|정신|집중|왜그래|어이|질책/.test(t.replace(/수비\s*집중/g,' '));
   const wantPass=/패스|찔러|돌려/.test(t);
   const wantShoot=/슛|때려|슈팅/.test(t);
   const wantMark=/마크/.test(t);
@@ -2319,7 +2324,7 @@ function renderCooldown(){
   if(uiStage===1) renderSubjectStatus();
 }
 function runCommand(raw){
-  parseAndRun(raw);
+  parseAndRun(normalizeVoiceText(raw));
   clearVoiceCall();
   // 명령 실행 후 자동으로 1단계(주어 선택 화면)로 복귀
   uiStage=1; uiList=null; touch.team=null; touch.num=null; touch.grp=null;
@@ -2372,7 +2377,7 @@ const VOICE_INTERIM_MS=450;   // interim이 완전한 명령이 된 뒤 추가 �
 const VOICE_RESTART_MS=200;   // 침묵·구간 종료(onend/no-speech) 후 자동 재시작 지연
 const VOICE_CALL_TTL=6000;    // 호명(1박자) 기억 유지 시간
 const VOICE_GRP_WORD={DF:'수비수',MF:'미드',FW:'공격수'};
-let rec=null, recOn=false, recWantOn=false, recRestartT=null, recGen=0;
+let rec=null, recOn=false, recWantOn=false, recRestartT=null, recGen=0, recPendingClear=null;
 let voiceCall=null, voiceCallT=null;
 
 function clearVoiceCall(){
@@ -2383,9 +2388,200 @@ function voiceCallLive(){
   if(voiceCall && Date.now()>voiceCall.until){ clearVoiceCall(); return null; }
   return voiceCall;
 }
-function normVoice(raw){
-  return String(raw||'').trim().replace(/[.!?。！？]+$/,'').replace(/\s+/g,' ').trim();
+/* ── 음성인식 자동 교정 — 한글 자모 분해 편집 거리 · 번호/이름/명령 동의어 스냅 ── */
+const HG_BASE=0xAC00, HG_END=0xD7A3;
+function jamoSeq(s){
+  const out=[];
+  for(const ch of String(s||'')){
+    const c=ch.charCodeAt(0);
+    if(c>=HG_BASE&&c<=HG_END){
+      const x=c-HG_BASE;
+      out.push(Math.floor(x/588));              // 초성 0..18
+      out.push(21+Math.floor((x%588)/28));      // 중성 21..41
+      const fin=x%28; if(fin) out.push(42+fin); // 종성 42..69
+    }else if(ch.trim()) out.push(10000+c);      // 공백 제외, 숫자·영문은 기호로
+  }
+  return out;
 }
+function jamoDist(a,b){
+  const A=jamoSeq(a), B=jamoSeq(b);
+  if(!A.length||!B.length) return Math.max(A.length,B.length);
+  let prev=[]; for(let j=0;j<=B.length;j++) prev[j]=j;
+  for(let i=1;i<=A.length;i++){
+    const cur=[i];
+    for(let j=1;j<=B.length;j++){
+      cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(A[i-1]===B[j-1]?0:1));
+    }
+    prev=cur;
+  }
+  return prev[B.length];
+}
+/* 흔한 비명령 단어가 우연히 키워드로 스냅되지 않도록 막는 안전 목록 */
+const VOICE_STOPWORDS=new Set(['다시','지금','저기','여기','그거','이거','아니','잠깐','빨리','진짜','우리','너무','정말','버스','주스','수미','지면','하는','사람','선수','감독','축구','하나','둘','셋','넷','처음','마지막','오케이','알았어','고마워','미안']);
+/* 번호 발음 오인식: 일번/일본 → 1번, 구번/국번/그번/구본/구분 → 9번, 십번 → 10번, 십일번 → 11번 … */
+const VOICE_KO_NUM={'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'유':6,'칠':7,'질':7,'팔':8,'구':9,'국':9,'그':9,'선':3};
+function fixVoiceNumbers(t){
+  t=t.replace(/(\d{1,2})\s*번/g,'$1번');
+  t=t.replace(/(\d{1,2}번)(?=[가-힣])/g,'$1 ');                 // "9번패스" → "9번 패스"
+  t=t.replace(/십일\s*[번본분]/g,'11번').replace(/십이\s*[번본분]/g,'12번').replace(/십\s*[번본분]/g,'10번');
+  t=t.replace(/(^|[\s,.!?]|상대)([일이삼사오육유칠질팔구국그선])\s*([번본분])/g,(m,pre,ch,suf,off,str)=>{
+    const n=VOICE_KO_NUM[ch]; if(!n) return m;
+    const next=str.charAt(off+m.length);
+    const amb=(ch==='이'&&suf==='번')||(ch==='구'&&suf==='분')||(ch==='오'&&suf==='분');
+    if(amb&&next&&/[에은는도만엔의이가과와부터까지처럼해하되된할합]/.test(next)) return m; // '이번에'·'구분해' 같은 일반 단어 보호
+    return pre+n+'번';
+  });
+  return t;
+}
+/* 선수 이름 사전 (블루 6명 + 벤치 2명): 풀네임·이름 2글자·성+이름 첫자 */
+const VOICE_NAME_SET=[];
+for(const p of blue){
+  VOICE_NAME_SET.push({key:p.name, num:p.num, full:p.name});
+  if(p.name.length>=3){
+    VOICE_NAME_SET.push({key:p.name.slice(1), num:p.num, full:p.name, given:true});
+    VOICE_NAME_SET.push({key:p.name.slice(0,2), num:p.num, full:p.name});
+  }
+}
+const VOICE_NAME_BY_KEY={};
+for(const e of VOICE_NAME_SET) if(!(e.key in VOICE_NAME_BY_KEY)) VOICE_NAME_BY_KEY[e.key]=e;
+function voiceStripVocative(tok){
+  const m=String(tok||'').match(/^(.*?)(아|야|씨|님)$/);
+  return (m&&m[1].length>=2)?m[1]:tok;
+}
+function voiceFuzzyName(tok){
+  if(!tok||tok.length<2||VOICE_STOPWORDS.has(tok)) return null;
+  let best=null,bestD=99;
+  for(const e of VOICE_NAME_SET){
+    if(!(e.given||e.key.length===3)) continue;       // 2글자 '성+이름첫자'(김도 등)는 정확 일치만
+    if(e.key.length!==tok.length) continue;
+    const lim=e.key.length===3?2:1;                    // 풀네임은 2자모, 이름 2글자는 1자모까지
+    const d=jamoDist(tok,e.key);
+    if(d<=lim&&d<bestD){ bestD=d; best=e; }
+    if(d===0) break;
+  }
+  return best;
+}
+function normalizeVoicePlayerNames(t){
+  for(const p of blue){                                // '강 태양'처럼 띄어 쓴 풀네임 합치기
+    if(p.name.length!==3) continue;
+    t=t.replace(new RegExp(p.name.split('').join('\\s*'),'g'),p.name);
+  }
+  const parts=t.split(' ');
+  for(let i=0;i<parts.length;i++){
+    const tok=parts[i];
+    if(!tok||tok.indexOf('\uE000')>=0) continue;
+    let split=false;
+    for(const p of blue){                              // '강태양쏴'처럼 이름 뒤에 명령이 붙은 경우 분리
+      if(tok.length>p.name.length&&tok.startsWith(p.name)){ parts.splice(i,1,p.name,tok.slice(p.name.length)); split=true; break; }
+    }
+    if(split){ i--; continue; }
+    const core=voiceStripVocative(tok);
+    const hit=VOICE_NAME_BY_KEY[tok]||VOICE_NAME_BY_KEY[core];
+    if(hit){ parts[i]=hit.full; continue; }
+    const fz=voiceFuzzyName(core)||voiceFuzzyName(tok);
+    if(fz) parts[i]=fz.full;
+  }
+  return parts.join(' ');
+}
+/* 명령 동의어 + 자모 유사 스냅 사전: [정규 명령, 정확 변형들, [[자모 스냅 기준어, 허용 거리], …]] */
+const VOICE_CMD_LEX=[
+  {canon:'패스', keys:['패스','패쓰','패스해','패스해요','패스줘','패스해줘','찔러','찔러줘','돌려','돌려줘','넘겨','넘겨줘','줘','줘요'], fuzzy:[['패스',2],['돌려',1],['넘겨',1],['찔러',1]]},
+  {canon:'슛', keys:['슛','슈팅','슛해','슛해요','슛줘','때려','때려줘','때리','쏴','쏘','쏴라','차','차라','차줘','슈트'], fuzzy:[['슛',1],['슈팅',2],['때려',1],['슈트',1]]},
+  {canon:'박스 침투', keys:['박스 침투','박스침투','박스','침투','침투해','침투해요','들어가','들어가줘','올라가','올라가줘','뛰어','뛰어봐','박스로'], fuzzy:[['침투',1],['들어가',1],['올라가',1]]},
+  {canon:'수비 집중', keys:['수비 집중','수비집중','수비해','수비해요','수비해줘','막아','막아줘','막아라','내려와','내려와요','지켜','지켜라','지켜줘'], fuzzy:[['막아',1],['지켜',1],['내려와',1],['수비해',1]]},
+  {canon:'전방 압박', keys:['전방 압박','전방압박','압박해','압박해요','압박','프레스','붙어','붙어라','붙어요'], fuzzy:[['압박',1],['프레스',2],['붙어',1]]},
+  {canon:'지연 수비', keys:['지연 수비','지연수비','지연','지연해','지연해요','천천히','늦춰','늦춰줘','기다려','기다려줘','기다려요'], fuzzy:[['지연',1],['천천히',2],['기다려',1],['늦춰',1]]},
+  {canon:'칭찬', keys:['칭찬','칭찬해','잘했어','잘했어요','잘했','잘한다','나이스','굿','좋아','좋아요','훌륭','멋있','최고','굿잡'], fuzzy:[['칭찬',1],['나이스',2],['잘했어',1],['훌륭',1]]},
+  {canon:'질책', keys:['질책','질책해','정신차려','정신 차려','정신','뭐해','뭐하','뭐해요','똑바로','분발','분발해','제대로','제대로 해','제대로해','혼나','어이','왜그래'], fuzzy:[['질책',1],['분발',1],['똑바로',2],['정신차려',2]]}
+];
+const VOICE_CMD_TOKEN={};
+for(const e of VOICE_CMD_LEX) for(const k of e.keys) if(!k.includes(' ')&&!(k in VOICE_CMD_TOKEN)) VOICE_CMD_TOKEN[k]=e.canon;
+const VOICE_CMD_FUZZY=[];
+for(const e of VOICE_CMD_LEX) for(const [word,lim] of e.fuzzy) VOICE_CMD_FUZZY.push({word,lim,canon:e.canon});
+function voiceTokenVariants(tok){
+  const out=[tok];
+  const m=tok.match(/^(.*?)(해요|해줘|해|줘요|줘|요|라|봐|아|야)$/);
+  if(m&&m[1].length>=2) out.push(m[1]);
+  return out;
+}
+function voiceFuzzyCommand(tok){
+  if(!tok||VOICE_STOPWORDS.has(tok)) return null;
+  const vars=voiceTokenVariants(tok);
+  let best=null,bestD=99;
+  for(const f of VOICE_CMD_FUZZY){
+    for(const v of vars){
+      const d=jamoDist(v,f.word);
+      const lim=v.length<f.word.length?Math.min(f.lim,1):f.lim; // 짧게 끊긴 말토막("패", "페")은 1자모 차이까지만
+      if(d<=lim&&d<bestD){ bestD=d; best=f; }
+    }
+  }
+  return best?best.canon:null;
+}
+function normalizeVoiceCommandTokens(t,hold){
+  const phrases=[];
+  for(const e of VOICE_CMD_LEX) for(const k of e.keys) if(k.includes(' ')) phrases.push([k,e.canon]);
+  phrases.sort((a,b)=>b[0].length-a[0].length);
+  for(const [k,canon] of phrases){
+    const re=new RegExp('(^|\\s)'+k.split(' ').map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s+')+'(?=\\s|$|[,.!?])','g');
+    t=t.replace(re,(m,pre)=>pre+hold(canon));
+  }
+  const parts=t.split(' ');
+  for(let i=0;i<parts.length;i++){
+    const tok=parts[i];
+    if(!tok||tok.indexOf('\uE000')>=0) continue;
+    if(VOICE_CMD_TOKEN[tok]){ parts[i]=hold(VOICE_CMD_TOKEN[tok]); continue; }
+    const fz=voiceFuzzyCommand(tok);
+    if(fz){ parts[i]=hold(fz); continue; }
+  }
+  return parts.join(' ');
+}
+/* 포지션·그룹 동의어 (명령 플레이스홀더는 건드리지 않는다) */
+const VOICE_POS_LEX=[
+  {canon:'수비수', keys:['수비수','수비진','수비라인','디펜','디펜스','풀백','센터백','백','수비'], fuzzy:[['수비수',1],['디펜',1]]},
+  {canon:'미드', keys:['미드필더','미드','미들','중원','중앙','허리'], fuzzy:[['미들',1],['미드',1]]},
+  {canon:'공격수', keys:['공격수','공격진','스트라이커','포워드','공격','톱'], fuzzy:[['공격수',1],['공격진',1]]},
+  {canon:'전체', keys:['전체','전원','다들','모두','모두들','팀'], fuzzy:[['전체',1]]}
+];
+const VOICE_POS_TOKEN={};
+for(const e of VOICE_POS_LEX) for(const k of e.keys) if(!(k in VOICE_POS_TOKEN)) VOICE_POS_TOKEN[k]=e.canon;
+const VOICE_POS_FUZZY=[];
+for(const e of VOICE_POS_LEX) for(const [word,lim] of e.fuzzy) VOICE_POS_FUZZY.push({word,lim,canon:e.canon});
+function voiceFuzzyPos(tok){
+  if(!tok||tok.length<2||VOICE_STOPWORDS.has(tok)) return null;
+  let best=null,bestD=99;
+  for(const f of VOICE_POS_FUZZY){
+    const d=jamoDist(tok,f.word);
+    if(d<=f.lim&&d<bestD){ bestD=d; best=f; }
+  }
+  return best?best.canon:null;
+}
+function normalizeVoicePositions(t){
+  const parts=t.split(' ');
+  for(let i=0;i<parts.length;i++){
+    const tok=parts[i];
+    if(!tok||tok.indexOf('\uE000')>=0) continue;
+    if(VOICE_POS_TOKEN[tok]){ parts[i]=VOICE_POS_TOKEN[tok]; continue; }
+    const fz=voiceFuzzyPos(tok);
+    if(fz) parts[i]=fz;
+  }
+  return parts.join(' ');
+}
+function normalizeVoiceText(raw){
+  let t=String(raw||'').trim().replace(/[.!?。！？]+$/,'').replace(/\s+/g,' ').trim();
+  if(!t) return '';
+  t=fixVoiceNumbers(t);
+  const isSub=/나가/.test(t)&&/들어/.test(t);     // "철수 나가고 민호 들어가" 교체 문장은 명령 스냅을 건너뛴다
+  const held=[];
+  const hold=s=>{ held.push(s); return '\uE000'+(held.length-1)+'\uE001'; };
+  t=normalizeVoicePlayerNames(t);                // '강태양쏴' 분리·이름 자모 스냅을 먼저
+  if(!isSub) t=normalizeVoiceCommandTokens(t,hold);
+  if(!isSub) t=normalizeVoicePositions(t);
+  t=t.replace(/\uE000(\d+)\uE001/g,(m,i)=>held[+i]||m);
+  const dedup=[];
+  for(const w of t.replace(/\s+/g,' ').trim().split(' ')){ if(w&&dedup[dedup.length-1]!==w) dedup.push(w); }
+  return dedup.join(' ');
+}
+function normVoice(raw){ return normalizeVoiceText(raw); }
 function voiceSubjectLabel(sub){
   if(!sub) return '';
   if(sub.team==='B') return sub.nums.map(n=>n+'번'+(blueByNum(n)?' '+blueByNum(n).name:'')).join(' · ');
@@ -2448,7 +2644,7 @@ function voiceIsTeamTactic(t){
   return false;
 }
 function voiceIsTargetAction(t){
-  if(/패스|찔러|돌려|슛|때려|슈팅|마크|박스|칭찬|잘했|좋아|훌륭|멋있|굿|최고|제대로|뭐하|혼나|정신|집중|왜그래|어이|막아|떨어/.test(t)) return true;
+  if(/패스|찔러|돌려|슛|때려|슈팅|마크|박스|칭찬|질책|잘했|좋아|훌륭|멋있|굿|최고|제대로|뭐하|혼나|정신|집중|왜그래|어이|막아|떨어/.test(t)) return true;
   if(/나가/.test(t)&&/들어/.test(t)) return true;
   return false;
 }
@@ -2472,7 +2668,7 @@ function voiceTouchMatches(c){
   return touch.team==null&&uiStage===2;
 }
 /* 1박자: 호명 즉시 응답 (말풍선·선택 링/화살표·2단계 UI·응답음) — 버프/쿨타임 없음 */
-function voiceRespond(sub){
+function voiceRespond(sub, origTx, normTx){
   if(!sub) return;
   clearVoiceCall();
   const c={team:sub.team,nums:sub.nums||null,grp:sub.grp||null,prefix:sub.prefix,key:sub.key,until:Date.now()+VOICE_CALL_TTL};
@@ -2501,7 +2697,8 @@ function voiceRespond(sub){
     say(p,line,1.6);
   }
   initAudio(); beep(880,0.05); beep(1180,0.06,0.06);
-  toast('🎙 '+voiceSubjectLabel(sub)+' 호명 — 명령을 말하세요');
+  const corr=origTx&&normTx&&origTx!==normTx ? '“'+origTx+'” → ' : '';
+  toast('🎙 '+corr+voiceSubjectLabel(sub)+' 호명 — 명령을 말하세요');
 }
 function setMicUI(on){
   recOn=on;
@@ -2511,12 +2708,23 @@ function setMicUI(on){
   b.setAttribute('aria-pressed',on?'true':'false');
 }
 function stopMic(){
+  // 끄기 요청 즉시 상태를 먼저 끝내고(잔여 onresult/onend가 되살리지 못하게) 세션 핸들러를 비운 뒤 abort한다
   recWantOn=false;
   if(recRestartT){ clearTimeout(recRestartT); recRestartT=null; }
   recGen++;
-  const r=rec; rec=null;
-  if(r){ try{ if(typeof r.abort==='function') r.abort(); else if(typeof r.stop==='function') r.stop(); }catch(e){} }
+  if(recPendingClear){ try{ recPendingClear(); }catch(e){} }
+  recPendingClear=null;
   setMicUI(false);
+  const r=rec; rec=null;
+  if(r){
+    try{ r.onresult=null; r.onerror=null; r.onend=null; }catch(e){}
+    try{
+      if(typeof r.abort==='function') r.abort();
+      else if(typeof r.stop==='function') r.stop();
+    }catch(e){
+      try{ if(typeof r.stop==='function') r.stop(); }catch(err){}
+    }
+  }
   toast('🎙 실시간 지휘 종료');
 }
 function launchRecSession(){
@@ -2528,15 +2736,17 @@ function launchRecSession(){
   const gen=++recGen;
   const done=new Set();    // 처리 완료된 resultIndex (뒤늦은 isFinal 중복 실행 방지)
   const called=new Map();  // resultIndex → 이미 1박자 응답한 호명 key (중복 응답 방지)
-  let pending={idx:-1,text:'',timer:null};
-  const clearPending=()=>{ if(pending.timer) clearTimeout(pending.timer); pending={idx:-1,text:'',timer:null}; };
-  try{ r.lang='ko-KR'; r.continuous=true; r.interimResults=true; r.maxAlternatives=1; }catch(e){}
+  let pending={idx:-1,text:'',orig:'',timer:null};
+  const clearPending=()=>{ if(pending.timer) clearTimeout(pending.timer); pending={idx:-1,text:'',orig:'',timer:null}; };
+  recPendingClear=clearPending; // stopMic()에서 디바운스 타이머까지 즉시 정리
+  try{ r.lang='ko-KR'; r.continuous=true; r.interimResults=true; r.maxAlternatives=3; }catch(e){}
   // 한 문장 실행: 순수 호명이면 응답만, 명령이면 (명시 주어 또는 기억한 호명 + 명령) 실행
-  const runUtterance=(tx,idx)=>{
-    const t=normVoice(tx); if(!t) return;
+  const runUtterance=(tx,idx,orig)=>{
+    const t=normalizeVoiceText(tx); if(!t) return;
+    const origTx=String(orig==null?tx:orig).trim();
     const pure=voiceParsePureSubject(t);
     if(pure){
-      if(called.get(idx)!==pure.key){ called.set(idx,pure.key); voiceRespond(pure); }
+      if(called.get(idx)!==pure.key){ called.set(idx,pure.key); voiceRespond(pure,origTx,t); }
       return;
     }
     const subj=voiceSubjectFromText(t);
@@ -2551,18 +2761,42 @@ function launchRecSession(){
       if(call.team==='B'&&/수비\s*집중/.test(cmd)) cmd=cmd.replace(/수비\s*집중/g,'지연 수비');
       raw=call.prefix+' '+cmd;
     }
-    if(respSubj) voiceRespond(respSubj);
+    if(respSubj) voiceRespond(respSubj,origTx,t);
     const res=runCommand(raw);
     clearVoiceCall();
-    toast('🎙 “'+raw+'”'+(res?' → '+res:''));
+    if(origTx&&origTx!==raw) toast('🎙 “'+origTx+'” → '+raw+(res?' · '+res:''));
+    else toast('🎙 “'+raw+'”'+(res?' → '+res:''));
   };
   const execPending=()=>{
-    const idx=pending.idx, tx=pending.text;
+    const idx=pending.idx, tx=pending.text, orig=pending.orig;
     if(pending.timer) clearTimeout(pending.timer);
-    pending={idx:-1,text:'',timer:null};
+    pending={idx:-1,text:'',orig:'',timer:null};
     if(idx<0||done.has(idx)) return;
     done.add(idx);
-    runUtterance(tx,idx);
+    runUtterance(tx,idx,orig);
+  };
+  // 후보 0~2번(0~2순위)을 교정해 순서대로 검사: 가장 먼저 유효한 호명/명령으로 해석되는 후보를 채택
+  const altTexts=res=>{
+    const out=[];
+    const n=Math.min((res&&res.length)||1,3);
+    for(let a=0;a<n;a++){
+      const raw=(res[a]&&res[a].transcript)||'';
+      if(!raw) continue;
+      const norm=normalizeVoiceText(raw);
+      if(norm) out.push({orig:String(raw).trim(),norm});
+    }
+    return out;
+  };
+  const pickAlt=(alts,callActive)=>{
+    let subjOnly=null;
+    for(const a of alts){
+      const pure=voiceParsePureSubject(a.norm);
+      if(pure) return Object.assign({},a,{pure});
+      const subj=voiceSubjectFromText(a.norm);
+      if(voiceIsComplete(a.norm,callActive||!!subj)) return Object.assign({},a,{subj,complete:true});
+      if(!subjOnly&&subj) subjOnly=Object.assign({},a,{subj,complete:false});
+    }
+    return subjOnly;
   };
   r.onresult=e=>{
     if(gen!==recGen) return;
@@ -2572,39 +2806,41 @@ function launchRecSession(){
       for(let i=from;i<rs.length;i++){
         if(done.has(i)) continue;
         const res=rs[i]; if(!res) continue;
-        const tx=normVoice((res[0]&&res[0].transcript)||'');
-        if(!tx) continue;
+        const alts=altTexts(res);
+        if(!alts.length) continue;
+        const callActive=!!voiceCallLive();
+        const best=pickAlt(alts,callActive);
         if(res.isFinal){
           if(pending.idx===i) clearPending();
           done.add(i);
-          runUtterance(tx,i);
+          const chosen=best||alts[0];
+          runUtterance(chosen.norm,i,chosen.orig);
           continue;
         }
         // ── interim 실시간 처리 ──
-        const pure=voiceParsePureSubject(tx);
-        if(pure){
+        if(best&&best.pure){
           if(pending.idx===i) clearPending();
-          if(called.get(i)!==pure.key){ called.set(i,pure.key); voiceRespond(pure); }
+          if(called.get(i)!==best.pure.key){ called.set(i,best.pure.key); voiceRespond(best.pure,best.orig,best.norm); }
           continue;
         }
-        const callActive=!!voiceCallLive();
-        const subj=voiceSubjectFromText(tx);
+        const pick=best||alts[0];
+        const subj=pick.subj||voiceSubjectFromText(pick.norm);
         if(subj&&called.get(i)!==subj.key){
           called.set(i,subj.key);
-          voiceRespond(subj); // 한 문장으로 이어 말해도 호명 응답을 먼저 1회
+          voiceRespond(subj,pick.orig,pick.norm); // 한 문장으로 이어 말해도 호명 응답을 먼저 1회
         }
-        if(voiceIsComplete(tx, callActive||!!subj)){
-          interim=tx;
-          if(pending.idx===i&&pending.text===tx) continue;
+        if(best&&best.complete){
+          interim=pick.norm;
+          if(pending.idx===i&&pending.text===pick.norm&&pending.orig===pick.orig) continue;
           if(pending.timer) clearTimeout(pending.timer);
-          pending={idx:i,text:tx,timer:setTimeout(()=>{
+          pending={idx:i,text:pick.norm,orig:pick.orig,timer:setTimeout(()=>{
             if(gen!==recGen) return;
-            if(pending.idx!==i||pending.text!==tx) return;
+            if(pending.idx!==i||pending.text!==pick.norm||pending.orig!==pick.orig) return;
             execPending();
           },VOICE_INTERIM_MS)};
         }else{
           if(pending.idx===i) clearPending();
-          interim=tx;
+          interim=pick.norm;
         }
       }
     }catch(err){}
@@ -2617,9 +2853,11 @@ function launchRecSession(){
       // 권한 거부: 무한 재시작하지 않고 즉시 깔끔히 종료
       recWantOn=false;
       if(recRestartT){ clearTimeout(recRestartT); recRestartT=null; }
+      if(recPendingClear){ try{ recPendingClear(); }catch(e){} recPendingClear=null; }
       recGen++; rec=null;
       setMicUI(false);
       toast('마이크 권한이 없어요 — 브라우저 설정에서 허용해 주세요');
+      try{ r.onresult=null; r.onerror=null; r.onend=null; }catch(e){}
       try{ if(typeof r.abort==='function') r.abort(); }catch(err){}
       return;
     }
@@ -3053,17 +3291,22 @@ function render(){
     const topY=groundY - dh + Math.round(3*s) - lift - Math.max(1,Math.round(s)); // just above the scaled sprite head
     const cx=Math.round(px.x);
     const buffed=buffActive(p);
-    // stamina bar above the head (pixel segments)
-    const bw=Math.round(14*s), barH=Math.max(2,Math.round(2*s)), pad=Math.max(1,Math.round(s));
-    const bx=cx-Math.floor(bw/2), by=topY-Math.round(3*s);
-    ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(bx-pad,by-pad,bw+2*pad,barH+2*pad);
+    // stamina bar above the head (pixel segments) — 22×4px at s=1 on a dark frame so it reads clearly on grass
+    const bw=Math.round(22*s), barH=Math.max(2,Math.round(4*s)), pad=Math.max(2,Math.round(2*s));
+    const bx=cx-Math.floor(bw/2), by=topY-Math.round(2*s)-pad-barH;
+    ctx.fillStyle='rgba(0,0,0,0.85)'; ctx.fillRect(bx-pad,by-pad,bw+2*pad,barH+2*pad);
     const maxW=Math.max(1,Math.round(bw*p.maxSt/100));   // ceiling still available (shrinks as fatigue accumulates)
     const stW=Math.min(maxW,Math.round(bw*p.st/100));
     const stR=stFrac(p);
-    if(maxW<bw){ ctx.fillStyle='rgba(245,91,91,0.30)'; ctx.fillRect(bx+maxW,by,bw-maxW,barH); } // worn-down max stamina zone
-    ctx.fillStyle='rgba(125,220,154,0.30)'; ctx.fillRect(bx,by,maxW,barH);                       // refillable up to maxSt
-    ctx.fillStyle=stR>0.5?'#7ddc9a':stR>0.25?'#ffd45e':'#f55b5b';
+    ctx.fillStyle='rgba(255,255,255,0.16)'; ctx.fillRect(bx,by,maxW,barH);                       // remaining recoverable range up to maxSt
+    if(maxW<bw){ ctx.fillStyle='rgba(245,91,91,0.55)'; ctx.fillRect(bx+maxW,by,bw-maxW,barH); } // worn-down max stamina zone
+    ctx.fillStyle=stR>0.5?'#5ef28c':stR>0.25?'#ffd45e':'#ff5555';
     ctx.fillRect(bx,by,stW,barH);
+    if(maxW<bw){
+      const tickW=Math.max(1,Math.round(1*s));
+      ctx.fillStyle='rgba(255,255,255,0.95)';
+      ctx.fillRect(clamp(bx+maxW-Math.floor(tickW/2),bx,bx+bw-tickW),by,tickW,barH);             // bright tick marks the current maxSt ceiling
+    }
     // name (below the feet, on the grass)
     const nameY=groundY+Math.round(11*s);
     ctx.font=Math.round(9*s)+'px Galmuri11, Pretendard, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -3077,9 +3320,9 @@ function render(){
       ctx.strokeStyle='#ffd45e'; ctx.lineWidth=1.5*s;
       ctx.beginPath(); ctx.ellipse(cx, groundY, 11*s, 4.5*s, 0, 0, Math.PI*2); ctx.stroke();
       ctx.fillStyle='#ffd45e';
-      ctx.beginPath(); ctx.moveTo(cx-5*s, topY-24*s); ctx.lineTo(cx+5*s, topY-24*s); ctx.lineTo(cx, topY-18*s); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx-5*s, topY-30*s); ctx.lineTo(cx+5*s, topY-30*s); ctx.lineTo(cx, topY-24*s); ctx.closePath(); ctx.fill();
     }
-    if(buffed){ const col=buffCol(p); ctx.fillStyle=col.color; ctx.font='bold '+Math.round(9*s)+'px Pretendard, sans-serif'; ctx.fillText('[버프+'+(p.buffBonus||0)+']', cx, topY-10*s); }
+    if(buffed){ const col=buffCol(p); ctx.fillStyle=col.color; ctx.font='bold '+Math.round(9*s)+'px Pretendard, sans-serif'; ctx.fillText('[버프+'+(p.buffBonus||0)+']', cx, topY-17*s); }
   }
   for(const p of onField()){
     if(!p.bubble) continue;
@@ -3092,7 +3335,7 @@ function render(){
     const fs=Math.round(10*s), padX=Math.round(6*s), bh=Math.round(16*s), br=Math.round(7*s);
     ctx.font=fs+'px Pretendard, sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
     const tw=ctx.measureText(p.bubble).width+padX*2;
-    const bx=clamp(Math.round(px.x-tw/2),2,w-tw-2), by=topY-Math.round(42*s);
+    const bx=clamp(Math.round(px.x-tw/2),2,w-tw-2), by=topY-Math.round(48*s);
     ctx.fillStyle='rgba(255,255,255,0.95)';
     rrect(bx,by,tw,bh,br); ctx.fill();
     ctx.fillStyle='#12241a'; ctx.fillText(p.bubble,bx+padX,by+bh/2+0.5);
@@ -3118,8 +3361,43 @@ function framePoint(e){
   if(rotated) return {x:e.clientY-r.top, y:r.right-e.clientX};
   return {x:e.clientX-r.left, y:e.clientY-r.top};
 }
+/* ── iOS 빠른 탭 헬퍼: pointerup(이동<20px)에서 즉시 실행, 뒤따르는 합성 click은 차단·디듀프 ── */
+let __tapClickGuard=null;
+function suppressNextClick(){
+  if(__tapClickGuard) return;
+  const stop=e=>{ e.stopPropagation(); e.preventDefault(); };
+  __tapClickGuard=stop;
+  document.addEventListener('click',stop,{capture:true});
+  setTimeout(()=>{ if(__tapClickGuard===stop){ document.removeEventListener('click',stop,{capture:true}); __tapClickGuard=null; } },400);
+}
+function onTap(el, handler){
+  if(!el) return el;
+  let down=null, handledAt=0;
+  const fire=ev=>{ handledAt=Date.now(); suppressNextClick(); handler(ev); };
+  el.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY,id:e.pointerId}; },{passive:true});
+  el.addEventListener('pointerup',e=>{
+    if(!down||down.id!==e.pointerId) return;
+    const d=Math.hypot(e.clientX-down.x,e.clientY-down.y);
+    down=null;
+    if(d>=20) return;
+    fire(e);
+    try{ e.preventDefault(); }catch(err){}
+  },{passive:false});
+  el.addEventListener('pointercancel',()=>{ down=null; },{passive:true});
+  el.addEventListener('touchend',e=>{
+    if(Date.now()-handledAt<350) return;
+    const t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
+    if(down){ const d=Math.hypot(t.clientX-down.x,t.clientY-down.y); down=null; if(d>=20) return; }
+    fire(e);
+  },{passive:true});
+  el.addEventListener('click',e=>{
+    if(Date.now()-handledAt<350){ handledAt=0; return; } // pointerup/touchend가 이미 처리한 탭의 뒤따른 click은 무시
+    handler(e);
+  });
+  return el;
+}
 // 경기장 선수 탭 → 대상 선택(우리 선수 / 상대 선수 / 대인마크 / 벤치 교체)
-cv.addEventListener('click',e=>{
+onTap(cv,e=>{
   const pt=framePoint(e);
   const cx=pt.x, cy=pt.y;
   let best=null,bd=1e9;
@@ -3132,7 +3410,7 @@ cv.addEventListener('click',e=>{
   if(best&&bd<26*sprScale) tapPlayer(best);
 });
 // 2단계 지휘부 (1단계 주어 선택 · 2단계 명령 · 2단계 하위 목록: 위임)
-$('stagebody').addEventListener('click',e=>{
+onTap($('stagebody'),e=>{
   const sb=e.target.closest('[data-subject]');
   if(sb){ selectSubject(sb.dataset.subject, sb.dataset.num!=null?+sb.dataset.num:null, sb.dataset.grp||null); return; }
   const cmd=e.target.closest('[data-cmd]');
@@ -3159,10 +3437,10 @@ $('stagebody').addEventListener('click',e=>{
     toast(msg); return;
   }
 });
-$('btnBack').addEventListener('click',backStep);
+onTap($('btnBack'),backStep);
 // 마이크 무전기
-$('btnMic').addEventListener('click',startMic);
-$('btnKick').addEventListener('click',()=>{
+onTap($('btnMic'),startMic);
+onTap($('btnKick'),()=>{
   tryLockLandscape(); // 사용자 제스처 안에서 네이티브 가로 잠금 재시도
   $('ovReady').classList.add('hidden');
   G.phase='play';G.half=1;G.t=0;
@@ -3170,9 +3448,9 @@ $('btnKick').addEventListener('click',()=>{
   resetKickoff('B');
   initAudio();beep(880,0.12);beep(660,0.15,0.15);
 });
-$('btnRestart').addEventListener('click',()=>location.reload());
+onTap($('btnRestart'),()=>location.reload());
 // 난이도 5단계 버튼 (킥오프·종료 오버레이 공용)
-for(const b of document.querySelectorAll('[data-diff]')) b.addEventListener('click',()=>setDifficulty(+b.dataset.diff));
+for(const b of document.querySelectorAll('[data-diff]')) onTap(b,()=>setDifficulty(+b.dataset.diff));
 
 /* ================= audio (guarded) ================= */
 let AC=null;
