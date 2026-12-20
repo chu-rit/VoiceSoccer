@@ -78,48 +78,69 @@
     flex:0 0 auto; height:15px; line-height:15px; font-size:11px; color:var(--gold); text-align:center;
     font-family:'Pretendard',sans-serif; margin-bottom:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
-  /* ── 키보드 없는 지휘부: 대상 선택 바 ── */
-  #targetbar{flex:0 0 auto; display:flex; align-items:center; gap:3px; min-width:0; margin-bottom:3px;}
+  /* ── 지휘부 2단계 전환 헤더: 주어 → 명령 ── */
+  #stagehead{
+    flex:0 0 auto; display:flex; align-items:center; gap:4px; min-width:0;
+    margin-bottom:3px; min-height:clamp(22px, calc(var(--appH,390px) * .058), 30px);
+  }
   .tbtn{
-    flex:0 0 auto; display:flex; align-items:center; gap:2px;
+    flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:2px;
     background:#17271d; border:1px solid var(--board-edge); color:var(--ink);
-    border-radius:11px; padding:0 7px; font-size:11px; font-weight:700; cursor:pointer;
+    border-radius:10px; padding:0 7px; font-size:clamp(10px, calc(var(--appH,390px) * .028), 12px); font-weight:700; cursor:pointer;
     font-family:'Pretendard',sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-    min-height:clamp(24px, calc(var(--appH,390px) * .064), 34px);
+    min-height:100%;
   }
   .tbtn:active{background:#24382b;}
-  .tbtn.on{background:#3a2f0d; border-color:var(--gold); color:var(--gold);}
   .tbtn.hidden{display:none;}
-  #tgtChip{flex:0 1 auto; min-width:0;}
-  #subChip{flex:0 1 auto; min-width:0; background:#10253a; border-color:var(--blue-dark); color:#bfe4ff;}
-  #cdTag{flex:0 0 auto; margin-left:auto; font-size:10px; color:var(--dim); font-family:'Barlow Condensed','Pretendard',sans-serif; white-space:nowrap;}
+  #btnBack{color:#cfe8ff; border-color:#27455c; background:#101f2c;}
+  #stageTitle{
+    flex:1 1 auto; min-width:0; font-size:clamp(11px, calc(var(--appH,390px) * .031), 14px);
+    font-weight:800; color:var(--gold); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #cdTag{flex:0 0 auto; font-size:10px; color:var(--dim); font-family:'Barlow Condensed','Pretendard',sans-serif; white-space:nowrap;}
   #cdTag.on{color:var(--gold);}
-  /* ── 벤치 교체 줄 ── */
-  #benchrow{flex:0 0 auto; display:flex; align-items:center; gap:3px; min-width:0; margin-bottom:3px; overflow:hidden;}
-  .blbl{flex:0 0 auto; font-size:10px; color:var(--dim); letter-spacing:1px;}
-  .bchip{
-    flex:1 1 0; min-width:0; background:#14232f; border:1px solid #27455c; color:#cfe8ff;
-    border-radius:10px; padding:0 4px; font-size:10.5px; font-weight:700; cursor:pointer;
-    font-family:'Pretendard',sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-    min-height:clamp(22px, calc(var(--appH,390px) * .058), 32px);
+  #stagebody{flex:1 1 auto; min-height:0; min-width:0; overflow:hidden;}
+  /* ── 1단계: 주어 선택 그리드 (전체 + 출장 선수 6명) ── */
+  .sgrid{
+    display:grid; grid-template-columns:repeat(2, minmax(0,1fr));
+    grid-template-rows:clamp(28px, calc(var(--appH,390px) * .085), 46px) repeat(3, clamp(38px, calc(var(--appH,390px) * .14), 82px));
+    gap:clamp(3px, calc(var(--appH,390px) * .009), 6px); min-width:0; align-content:start;
   }
-  .bchip:active{background:#1d3346;}
-  .bchip.on{background:#0f3a2a; border-color:#5fd38e; color:#b8f2cf;}
-  /* ── 원터치 명령 버튼 그리드 (6트랙 → 기본 2트랙=3열, .wide=2열) ── */
-  #grid{
-    flex:0 0 auto; display:grid; grid-template-columns:repeat(6, minmax(0,1fr));
-    grid-auto-rows:clamp(23px, calc(var(--appH,390px) * .085), 64px);
-    gap:clamp(2px, calc(var(--appH,390px) * .008), 6px); min-width:0;
-  }
-  .cbtn{
-    grid-column:span 2; min-width:0; min-height:0;
+  .sbtn{
+    min-width:0; min-height:0; width:100%; overflow:hidden;
+    display:flex; flex-direction:column; align-items:stretch; justify-content:center;
+    gap:clamp(1px, calc(var(--appH,390px) * .004), 4px);
     background:#17271d; border:1px solid var(--board-edge); color:var(--ink);
-    border-radius:10px; padding:0 1px; font-size:clamp(9.5px, calc(var(--appH,390px) * .0275), 12px); letter-spacing:-0.1px;
+    border-radius:10px; padding:clamp(2px, calc(var(--appH,390px) * .008), 6px) clamp(5px, calc(var(--appH,390px) * .016), 9px);
+    cursor:pointer; font-family:'Pretendard',sans-serif; touch-action:manipulation; text-align:left;
+  }
+  .sbtn:active{background:#2b4835; transform:translateY(1px);}
+  .sbtn.all{grid-column:1 / -1; flex-direction:row; align-items:center; justify-content:space-between; background:#15251c; border-color:#2d4a38;}
+  .sbtn.all .sname{font-size:clamp(12px, calc(var(--appH,390px) * .034), 15px); font-weight:800;}
+  .sbtn.all .sdesc{flex:0 0 auto; font-size:clamp(9px, calc(var(--appH,390px) * .024), 11px); color:var(--dim);}
+  .sbtn .stop{display:flex; align-items:baseline; gap:3px; min-width:0; white-space:nowrap; overflow:hidden;}
+  .sbtn .snum{flex:0 0 auto; font-family:'Barlow Condensed','Pretendard',sans-serif; font-size:clamp(12px, calc(var(--appH,390px) * .036), 17px); font-weight:800; line-height:1; color:var(--gold);}
+  .sbtn .snm{flex:0 1 auto; min-width:0; font-size:clamp(11px, calc(var(--appH,390px) * .031), 14px); font-weight:800; line-height:1.1; overflow:hidden; text-overflow:ellipsis;}
+  .sbtn .srole{flex:0 0 auto; font-size:clamp(8.5px, calc(var(--appH,390px) * .022), 10.5px); line-height:1.25; color:var(--dim); border:1px solid var(--board-edge); border-radius:6px; padding:0 3px;}
+  .sbtn .sstat{display:flex; align-items:center; gap:3px; min-width:0; font-size:clamp(8px, calc(var(--appH,390px) * .021), 10px); line-height:1; color:var(--dim); white-space:nowrap; overflow:hidden;}
+  .sbtn .stbar{flex:1 1 auto; min-width:0; height:4px; background:#0b1710; border-radius:2px; overflow:hidden; display:block;}
+  .sbtn .stbar b{display:block; height:100%; width:100%; background:#7ddc9a; border-radius:2px;}
+  .sbtn .stval{flex:0 0 auto; font-family:'Barlow Condensed','Pretendard',sans-serif; font-style:normal; min-width:16px; text-align:right;}
+  .sbtn .sbuf{flex:0 0 auto; color:var(--buff); font-weight:800;}
+  /* ── 2단계: 명령 버튼 그리드 (2열) ── */
+  .cgrid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:clamp(3px, calc(var(--appH,390px) * .009), 6px); min-width:0; align-content:start;}
+  .cgrid.team{grid-auto-rows:clamp(30px, calc(var(--appH,390px) * .1), 62px);}
+  .cgrid.solo{grid-auto-rows:clamp(34px, calc(var(--appH,390px) * .105), 68px);}
+  .cgrid.opp{grid-auto-rows:clamp(38px, calc(var(--appH,390px) * .115), 68px);}
+  .cgrid.bench{grid-auto-rows:clamp(42px, calc(var(--appH,390px) * .125), 68px);}
+  .cbtn{
+    min-width:0; min-height:0; width:100%;
+    background:#17271d; border:1px solid var(--board-edge); color:var(--ink);
+    border-radius:10px; padding:0 2px; font-size:clamp(10.5px, calc(var(--appH,390px) * .03), 13px); letter-spacing:-0.2px;
     font-weight:700; line-height:1.05; cursor:pointer; font-family:'Pretendard',sans-serif;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
     display:flex; align-items:center; justify-content:center; touch-action:manipulation;
   }
-  .cbtn.wide{grid-column:span 3;}
   .cbtn:active{background:#2b4835; transform:translateY(1px);}
   .cbtn.tac{background:#15251c;}
   .cbtn.act{background:#1e2a18; border-color:#3a5432;}
@@ -171,9 +192,9 @@
     <div class="overlay" id="ovReady">
       <p class="ov-title">보이스 감독</p>
       <p class="ov-sub">6대6 · 전반 90초 + 후반 90초
-선수 탭 → 명령 버튼 (지목 6초 버프 · 콜 쿨타임 6초)
-우리 선수 탭 후 상대 탭 = 대인마크
-대상 전체면 팀 전술 · 벤치 칩으로 교체
+주어 선택 → 명령 버튼 자동 전환 (지목 6초 버프 · 콜 쿨타임 6초)
+전체 = 팀 전술 · 선수 = 개별 지시 · 대인마크 · 교체
+우리 선수 탭 후 상대 탭 = 바로 대인마크
 🎤 말하기 — "9번 패스해" · "전방 압박"</p>
       <button class="bigbtn" id="btnKick">킥오프</button>
     </div>
@@ -202,31 +223,14 @@
     <span class="tac" id="tacWidth">폭 보통</span>
     <span class="tac" id="tacOwn">볼유직 관대</span>
   </div>
-  <div id="cmdzone">
-    <div id="toast">선수 탭 → 명령 버튼 · 전체면 팀 전술</div>
-    <div id="targetbar">
-      <button class="tbtn on" id="tgtAll" type="button">🎯 전체</button>
-      <button class="tbtn on hidden" id="tgtChip" type="button"><span id="tgtText"></span></button>
-      <button class="tbtn hidden" id="subChip" type="button"><span id="subText"></span></button>
+  <div id="cmdzone" data-stage="1" data-list="">
+    <div id="toast">주어를 고르세요 — 🌐 전체 · 선수</div>
+    <div id="stagehead">
+      <button class="tbtn hidden" id="btnBack" type="button">← 주어</button>
+      <span id="stageTitle">👤 주어 선택</span>
       <span id="cdTag"></span>
     </div>
-    <div id="benchrow"></div>
-    <div id="grid">
-      <button class="cbtn tac" type="button" data-kind="tactic" data-cmd="전방 압박" data-tac="press">⚡전방 압박</button>
-      <button class="cbtn tac" type="button" data-kind="tactic" data-cmd="지연 수비" data-tac="delay">🛡지연 수비</button>
-      <button class="cbtn tac" type="button" data-kind="tactic" data-cmd="시간 끌어" data-tac="timekill">⏱시간 끌어</button>
-      <button class="cbtn tac" type="button" data-kind="tactic" data-cmd="사이드로 벌려" data-tac="widthP">↔벌려</button>
-      <button class="cbtn tac" type="button" data-kind="tactic" data-cmd="간격 좁혀" data-tac="widthM">↕좁혀</button>
-      <button class="cbtn tac" type="button" data-kind="tactic" data-cmd="원터치로 돌려" data-tac="onetouch">원터치</button>
-      <button class="cbtn tac" type="button" data-kind="tactic" data-cmd="라인 올려" data-tac="lineUp">▲라인 업</button>
-      <button class="cbtn tac" type="button" data-kind="tactic" data-cmd="라인 내려" data-tac="lineDn">▼라인 다운</button>
-      <button class="cbtn sub" type="button" id="btnSub">🔄교체</button>
-      <button class="cbtn act" type="button" data-kind="act" data-cmd="패스해">⚽패스해</button>
-      <button class="cbtn act" type="button" data-kind="act" data-cmd="슛 때려">🔥슛 때려</button>
-      <button class="cbtn act" type="button" data-kind="act" data-cmd="박스 침투">📦박스 침투</button>
-      <button class="cbtn act wide" type="button" data-kind="act" data-cmd="잘했어">👍칭찬</button>
-      <button class="cbtn act wide" type="button" data-kind="act" data-cmd="제대로 해">💢질책</button>
-    </div>
+    <div id="stagebody"></div>
     <div id="microw">
       <button id="btnMic" type="button" aria-pressed="false">🎤 말하기</button>
     </div>
@@ -1964,120 +1968,233 @@ function syncTactics(){
   $('tacOwn').classList.toggle('on',G.tactic.delay||G.tactic.timekill||G.tactic.onetouch);
 }
 
-/* ================= 키보드 없는 지휘부: 대상 선택 · 원터치 명령 · 마이크 무전기 ================= */
-const touch={team:null,num:null,subIn:null}; // team: null=전체, 'B'=우리 선수, 'R'=상대 선수
-let gridBtns=null;
+/* ================= 키보드 없는 지휘부: 주어 → 명령 자동 전환 (2단계) ================= */
+const touch={team:null,num:null}; // team: null=전체/선택없음, 'B'=우리 선수, 'R'=상대 선수(경기장 선탭 흐름)
+let uiStage=1;   // 1=주어 선택 화면, 2=명령 화면
+let uiList=null; // 2단계 안의 하위 목록: null | 'opp' | 'bench'
+let liveBtns=[]; // 현재 그려진 전술·박스 버튼 캐시
+let subjNodes=[]; // 현재 그려진 주어 버튼 캐시
 function blueByNum(n){return blue.find(p=>p.num===n)||null;}
 function redByNum(n){return red.find(p=>p.num===n)||null;}
 function targetPlayer(){return touch.team==='B'?blueByNum(touch.num):touch.team==='R'?redByNum(touch.num):null;}
-function refreshTouchUI(){renderTarget();renderBench();}
-function renderTarget(){
-  const all=$('tgtAll'),chip=$('tgtChip'),sub=$('subChip');
-  let sel=touch.team?targetPlayer():null;
-  if(sel&&touch.team==='B'&&!sel.on) sel=null; // 교체로 필드에서 빠진 선수
-  if(!sel){touch.team=null;touch.num=null;}
-  all.classList.toggle('on',!touch.team);
-  if(touch.team&&sel){
-    chip.classList.remove('hidden');
-    $('tgtText').textContent=(touch.team==='R'?'🎯 상대 ':'🎯 ')+sel.num+'번 '+sel.name+' ✕';
-  }else chip.classList.add('hidden');
-  let bp=touch.subIn!=null?blueByNum(touch.subIn):null;
-  if(bp&&bp.on) bp=null;
-  if(!bp) touch.subIn=null;
-  if(bp){
-    sub.classList.remove('hidden');
-    $('subText').textContent='🔁 '+bp.num+'번 '+bp.name+' ✕';
-  }else sub.classList.add('hidden');
-}
-function renderBench(){
-  const row=$('benchrow');
-  const bench=blue.filter(p=>!p.on);
-  let html='<span class="blbl">벤치</span>';
-  for(const b of bench){
-    html+='<button class="bchip'+(touch.subIn===b.num?' on':'')+'" type="button" data-bench="'+b.num+'">🔄 '+b.num+' '+b.name+'</button>';
+function subjectLabel(){
+  if(touch.team==='B'&&touch.num!=null){
+    const p=blueByNum(touch.num);
+    if(p) return `🎯 ${p.num}번 ${p.name}`;
   }
-  row.innerHTML=html;
+  return '🌐 전체';
+}
+function goStage1(){
+  uiStage=1; uiList=null; touch.team=null; touch.num=null;
+  refreshTouchUI();
+}
+function selectSubject(team,num){
+  uiList=null; uiStage=2;
+  if(team==='ALL'){
+    touch.team=null; touch.num=null;
+    toast('🌐 전체 — 팀 명령을 고르세요');
+  }else{
+    const p=blueByNum(num);
+    if(!p||!p.on){ toast('출장 중인 선수를 고르세요'); goStage1(); return; }
+    touch.team='B'; touch.num=num;
+    toast(`🎯 ${p.num}번 ${p.name} — 명령을 고르세요`);
+  }
+  refreshTouchUI();
+}
+function openSubList(kind){
+  if(touch.team!=='B'||touch.num==null){ toast('우리 선수를 먼저 고르세요'); return; }
+  if(kind==='bench'&&!blue.some(p=>!p.on)){ toast('벤치에 들어갈 선수가 없어요'); return; }
+  uiList=kind; refreshTouchUI();
+  toast(kind==='opp'?'대인마크할 상대를 고르세요':'넣을 벤치 선수를 고르세요');
+}
+function backStep(){
+  if(uiList){ uiList=null; refreshTouchUI(); toast('명령 선택으로'); return; }
+  goStage1(); toast('주어 선택');
+}
+function refreshTouchUI(){
+  // 선택 유효성 검사 (교체로 빠진 선수·없는 상대 정리)
+  if(touch.team==='B'){
+    const p=blueByNum(touch.num);
+    if(!p||!p.on){ uiStage=1; uiList=null; touch.team=null; touch.num=null; }
+  }else if(touch.team==='R'){
+    const p=redByNum(touch.num);
+    if(!p){ touch.team=null; touch.num=null; }
+    else if(uiStage===2){ uiStage=1; uiList=null; } // 상대 단독 선택은 1단계(우리 선수 탭 대기)
+  }
+  renderStage();
+}
+function renderStage(){
+  const zone=$('cmdzone'), head=$('stageTitle'), back=$('btnBack'), body=$('stagebody');
+  zone.dataset.stage=String(uiStage);
+  zone.dataset.list=uiList||'';
+  subjNodes=[]; liveBtns=[];
+  if(uiStage===1){
+    back.classList.add('hidden');
+    back.textContent='← 주어';
+    head.textContent='👤 주어 선택';
+    let html='<div class="sgrid">';
+    html+='<button class="sbtn all" type="button" data-subject="ALL"><span class="sname">🌐 전체</span><span class="sdesc">팀 전술 · 공통</span></button>';
+    for(const p of blue.filter(q=>q.on)){
+      html+='<button class="sbtn" type="button" data-subject="B" data-num="'+p.num+'">'
+        +'<span class="stop"><span class="snum">'+p.num+'</span> <span class="snm">'+p.name+'</span> <span class="srole">'+p.role+'</span></span>'
+        +'<span class="sstat"><span class="stbar"><b></b></span> <em class="stval"></em> <span class="sbuf"></span></span>'
+        +'</button>';
+    }
+    html+='</div>';
+    body.innerHTML=html;
+    subjNodes=[...body.querySelectorAll('.sbtn[data-subject="B"]')];
+    renderSubjectStatus();
+    return;
+  }
+  // ── 2단계: 명령 화면 ──
+  back.classList.remove('hidden');
+  const p=touch.team==='B'&&touch.num!=null?blueByNum(touch.num):null;
+  if(uiList==='opp'&&p){
+    back.textContent='← 명령';
+    head.textContent=subjectLabel()+' → 상대';
+    let html='<div class="cgrid opp">';
+    for(const o of red.filter(q=>q.on!==false)){
+      html+='<button class="cbtn" type="button" data-opp="'+o.num+'">'+o.num+' '+o.name+' '+o.role+'</button>';
+    }
+    html+='</div>';
+    body.innerHTML=html;
+    return;
+  }
+  if(uiList==='bench'&&p){
+    back.textContent='← 명령';
+    head.textContent=subjectLabel()+' → 교체';
+    let html='<div class="cgrid bench">';
+    for(const b of blue.filter(q=>!q.on)){
+      html+='<button class="cbtn sub" type="button" data-bench="'+b.num+'">'+b.num+' '+b.name+' '+b.role+'</button>';
+    }
+    html+='</div>';
+    body.innerHTML=html;
+    return;
+  }
+  back.textContent='← 주어';
+  if(p){
+    head.textContent=`🎯 ${p.num}번 ${p.name}`;
+    const cmds=[
+      ['패스해','act','⚽패스해',''],
+      ['슛 때려','act','🔥슛 때려',''],
+      ['박스 침투','act','📦박스 침투',' data-box="1"'],
+      ['지연 수비','act','🛡수비 집중',''],
+      ['잘했어','act','👍칭찬',''],
+      ['제대로 해','act','💢질책','']
+    ];
+    let html='<div class="cgrid solo">';
+    for(const [cmd,kind,label,attr] of cmds){
+      html+='<button class="cbtn act" type="button" data-cmd="'+cmd+'" data-kind="'+kind+'"'+attr+'>'+label+'</button>';
+    }
+    html+='<button class="cbtn sub" type="button" data-action="mark">🎯대인마크</button>';
+    html+='<button class="cbtn sub" type="button" data-action="sub">🔄교체</button>';
+    html+='</div>';
+    body.innerHTML=html;
+    liveBtns=[...body.querySelectorAll('.cbtn[data-tac],.cbtn[data-box]')];
+    renderLiveStates();
+    return;
+  }
+  // 주어 = 전체
+  head.textContent='🌐 전체';
+  const tacs=[
+    ['전방 압박','⚡전방 압박','press'],
+    ['지연 수비','🛡지연 수비','delay'],
+    ['시간 끌어','⏱시간 끌어','timekill'],
+    ['사이드로 벌려','↔벌려','widthP'],
+    ['간격 좁혀','↕좁혀','widthM'],
+    ['원터치로 돌려','원터치','onetouch'],
+    ['라인 올려','▲라인 업','lineUp'],
+    ['라인 내려','▼라인 다운','lineDn']
+  ];
+  let html='<div class="cgrid team">';
+  for(const [cmd,label,tac] of tacs){
+    html+='<button class="cbtn tac" type="button" data-cmd="'+cmd+'" data-kind="tactic" data-tac="'+tac+'">'+label+'</button>';
+  }
+  html+='<button class="cbtn act" type="button" data-cmd="잘했어" data-kind="teamact">👍전체 칭찬</button>';
+  html+='<button class="cbtn act" type="button" data-cmd="제대로 해" data-kind="teamact">💢전체 질책</button>';
+  html+='</div>';
+  body.innerHTML=html;
+  liveBtns=[...body.querySelectorAll('.cbtn[data-tac],.cbtn[data-box]')];
+  renderLiveStates();
+}
+function renderSubjectStatus(){
+  for(const b of subjNodes){
+    const p=blueByNum(+b.dataset.num); if(!p) continue;
+    const bar=b.querySelector('.stbar b');
+    if(bar){
+      bar.style.width=Math.round(clamp(p.st/Math.max(1,p.maxSt),0,1)*100)+'%';
+      const c=stFrac(p)>0.5?'#7ddc9a':stFrac(p)>0.25?'#ffd45e':'#f55b5b';
+      if(bar.style.background!==c) bar.style.background=c;
+    }
+    const val=b.querySelector('.stval');
+    if(val){ const tx=String(Math.round(p.st)); if(val.textContent!==tx) val.textContent=tx; }
+    const bf=b.querySelector('.sbuf');
+    if(bf){ const tx=p.buffUntil>absT?'✨':''; if(bf.textContent!==tx) bf.textContent=tx; }
+  }
+}
+function renderLiveStates(){
+  const T=G.tactic;
+  for(const b of liveBtns){
+    let on=false;
+    if(b.dataset.tac){
+      const k=b.dataset.tac;
+      on=k==='press'?T.press>0:k==='delay'?T.delay:k==='timekill'?T.timekill:k==='onetouch'?T.onetouch:k==='widthP'?T.width>0:k==='widthM'?T.width<0:k==='lineUp'?T.line>0:k==='lineDn'?T.line<0:false;
+    }else if(b.dataset.box){
+      const p=touch.team==='B'&&touch.num!=null?blueByNum(touch.num):null;
+      on=!!(p&&p.boxMode);
+    }
+    if(b.classList.contains('live')!==on) b.classList.toggle('live',on);
+  }
 }
 function renderCooldown(){
   const el=$('cdTag'); const v=G.cooldown>0?'⏳콜 '+Math.ceil(G.cooldown)+'초':'';
   if(el.textContent!==v) el.textContent=v;
   el.classList.toggle('on',G.cooldown>0);
-  if(!gridBtns) gridBtns=[...document.querySelectorAll('#grid .cbtn[data-tac]')];
-  const T=G.tactic;
-  for(const b of gridBtns){
-    const k=b.dataset.tac;
-    const on=k==='press'?T.press>0:k==='delay'?T.delay:k==='timekill'?T.timekill:k==='onetouch'?T.onetouch:k==='widthP'?T.width>0:k==='widthM'?T.width<0:k==='lineUp'?T.line>0:k==='lineDn'?T.line<0:false;
-    if(b.classList.contains('live')!==on) b.classList.toggle('live',on);
-  }
+  renderLiveStates();
+  if(uiStage===1) renderSubjectStatus();
 }
 function runCommand(raw){
   parseAndRun(raw);
+  // 명령 실행 후 자동으로 1단계(주어 선택 화면)로 복귀
+  uiStage=1; uiList=null; touch.team=null; touch.num=null;
   refreshTouchUI();
   return $('toast').textContent;
 }
-function clearTarget(){ touch.team=null;touch.num=null;touch.subIn=null; refreshTouchUI(); }
-function tapBench(num){
-  const b=blueByNum(num); if(!b) return;
-  if(b.on){ touch.subIn=null; refreshTouchUI(); return; }
-  if(touch.team==='B'&&touch.num!=null){
-    const out=blueByNum(touch.num);
-    if(!out||!out.on){ toast('나갈 우리 선수를 먼저 탭하세요'); return; }
-    touch.subIn=null; touch.team=null; touch.num=null;
-    const msg=runCommand(`${out.num}번 나가고 ${b.num}번 들어가`);
-    refreshTouchUI(); toast(msg);
-  }else{
-    touch.subIn=(touch.subIn===num)?null:num;
-    refreshTouchUI();
-    toast(touch.subIn!=null?`들어갈 선수: ${b.num}번 ${b.name} — 나갈 우리 선수를 탭하세요`:'벤치 선택 해제');
-  }
+function pressCommandButton(cmd,kind){
+  let raw;
+  if(kind==='tactic') raw=cmd;
+  else if(kind==='teamact') raw=`전체 ${cmd}`;
+  else if(kind==='act'){
+    if(touch.team==='B'&&touch.num!=null) raw=`${touch.num}번 ${cmd}`;
+    else raw=`전체 ${cmd}`;
+  }else raw=cmd;
+  const msg=runCommand(raw);
+  toast(msg);
 }
 function tapPlayer(p){
   if(p.team==='B'){
-    if(touch.subIn!=null){
-      const inN=touch.subIn;
-      touch.subIn=null; touch.team=null; touch.num=null;
-      const msg=runCommand(`${p.num}번 나가고 ${inN}번 들어가`);
-      refreshTouchUI(); toast(msg); return;
-    }
     if(touch.team==='R'&&touch.num!=null){
       const oppN=touch.num;
-      touch.team='B'; touch.num=p.num;
       const msg=runCommand(`${p.num}번 상대 ${oppN}번 대인마크`);
-      refreshTouchUI(); toast(msg); return;
+      toast(msg); return;
     }
-    if(touch.team==='B'&&touch.num===p.num){ clearTarget(); toast('대상: 전체'); return; }
-    touch.team='B'; touch.num=p.num; touch.subIn=null; refreshTouchUI(); toast(`대상: ${p.num}번 ${p.name}`); return;
+    touch.team='B'; touch.num=p.num; uiStage=2; uiList=null;
+    refreshTouchUI();
+    toast(`🎯 ${p.num}번 ${p.name} — 명령을 고르세요`);
+    return;
   }
+  // 상대 선수 탭
   if(touch.team==='B'&&touch.num!=null){
     const myN=touch.num;
     const msg=runCommand(`${myN}번 상대 ${p.num}번 대인마크`);
-    refreshTouchUI(); toast(msg); return;
+    toast(msg); return;
   }
-  if(touch.team==='R'&&touch.num===p.num){ clearTarget(); toast('대상: 전체'); return; }
-  touch.team='R'; touch.num=p.num; touch.subIn=null; refreshTouchUI(); toast(`대상: 상대 ${p.num}번 ${p.name}`);
-}
-function pressCmd(cmd,kind){
-  let msg;
-  if(touch.team==='B'&&touch.num!=null){
-    msg=runCommand(`${touch.num}번 ${cmd}`);
-  }else if(touch.team==='R'&&touch.num!=null){
-    if(kind==='tactic'){ msg=runCommand(cmd); }
-    else{ toast('상대 선수 지목 중 — 우리 선수를 먼저 탭하세요'); return; }
-  }else{
-    msg=runCommand(kind==='act'?('전체 '+cmd):cmd);
+  if(touch.team==='R'&&touch.num===p.num){
+    touch.team=null; touch.num=null; refreshTouchUI(); toast('상대 선택 해제'); return;
   }
-  toast(msg);
-}
-function subWithAuto(){
-  if(touch.team!=='B'||touch.num==null){ toast('나갈 우리 선수를 먼저 탭하세요'); return; }
-  const out=blueByNum(touch.num);
-  if(!out||!out.on){ toast('나갈 우리 선수를 먼저 탭하세요'); return; }
-  const bench=blue.filter(p=>!p.on);
-  if(!bench.length){ toast('벤치에 들어갈 선수가 없어요'); return; }
-  const cand=bench.find(b=>b.role===out.role)||bench[0];
-  touch.subIn=null; touch.team=null; touch.num=null;
-  const msg=runCommand(`${out.num}번 나가고 ${cand.num}번 들어가`);
-  refreshTouchUI(); toast(msg);
+  touch.team='R'; touch.num=p.num; uiStage=1; uiList=null;
+  refreshTouchUI();
+  toast(`상대 ${p.num}번 ${p.name} 선택 — 우리 선수를 탭하면 대인마크`);
 }
 /* ── 마이크 무전기 (SpeechRecognition 지원 브라우저에서만) ── */
 let rec=null, recOn=false;
@@ -2558,22 +2675,35 @@ cv.addEventListener('click',e=>{
   }
   if(best&&bd<26) tapPlayer(best);
 });
-// 원터치 명령 그리드
-document.querySelectorAll('#grid .cbtn').forEach(b=>{
-  b.addEventListener('click',()=>{
-    if(b.id==='btnSub'){ subWithAuto(); return; }
-    pressCmd(b.dataset.cmd,b.dataset.kind);
-  });
+// 2단계 지휘부 (1단계 주어 선택 · 2단계 명령 · 2단계 하위 목록: 위임)
+$('stagebody').addEventListener('click',e=>{
+  const sb=e.target.closest('[data-subject]');
+  if(sb){ selectSubject(sb.dataset.subject, sb.dataset.num!=null?+sb.dataset.num:null); return; }
+  const cmd=e.target.closest('[data-cmd]');
+  if(cmd){ pressCommandButton(cmd.dataset.cmd, cmd.dataset.kind||'tactic'); return; }
+  const act=e.target.closest('[data-action]');
+  if(act){
+    if(act.dataset.action==='mark') openSubList('opp');
+    else if(act.dataset.action==='sub') openSubList('bench');
+    return;
+  }
+  const opp=e.target.closest('[data-opp]');
+  if(opp){
+    const my=touch.team==='B'?touch.num:null;
+    if(my==null){ toast('우리 선수를 먼저 고르세요'); goStage1(); return; }
+    const msg=runCommand(`${my}번 상대 ${+opp.dataset.opp}번 대인마크`);
+    toast(msg); return;
+  }
+  const bench=e.target.closest('[data-bench]');
+  if(bench){
+    const out=touch.team==='B'?blueByNum(touch.num):null;
+    const inn=blueByNum(+bench.dataset.bench);
+    if(!out||!out.on||!inn||inn.on){ toast('교체 대상을 찾지 못했어요'); goStage1(); return; }
+    const msg=runCommand(`${out.num}번 나가고 ${inn.num}번 들어가`);
+    toast(msg); return;
+  }
 });
-// 벤치 칩(동적 렌더 → 위임)
-$('benchrow').addEventListener('click',e=>{
-  const b=e.target.closest('.bchip'); if(!b) return;
-  tapBench(+b.dataset.bench);
-});
-// 대상 선택 바
-$('tgtAll').addEventListener('click',()=>{ clearTarget(); toast('대상: 전체'); });
-$('tgtChip').addEventListener('click',()=>{ clearTarget(); toast('대상: 전체'); });
-$('subChip').addEventListener('click',()=>{ touch.subIn=null; refreshTouchUI(); toast('벤치 선택 해제'); });
+$('btnBack').addEventListener('click',backStep);
 // 마이크 무전기
 $('btnMic').addEventListener('click',startMic);
 $('btnKick').addEventListener('click',()=>{
