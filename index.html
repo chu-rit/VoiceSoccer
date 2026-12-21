@@ -395,14 +395,138 @@
     .ov-sub{font-size:11px;line-height:1.35;}
     #toast{height:13px;font-size:10px;}
   }
+
+  /* ── 시안 정합: 본게임 시안(e6d87b22) 기준 배치·크기·형태 ── */
+  /* 지휘부: 반투명 오버레이 → 화면 오른쪽 솔리드 패널(시안 약 27% 폭, 금테, 둥근 모서리) */
+  #side{
+    top:8px; right:8px; bottom:8px;
+    width:clamp(236px,27.5vw,440px);
+    background:linear-gradient(180deg,#0b2416 0%,#071a10 55%,#05130b 100%);
+    border:1.5px solid rgba(212,175,55,.75); border-radius:14px;
+    box-shadow:0 10px 32px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,225,150,.18);
+    backdrop-filter:none; -webkit-backdrop-filter:none;
+    padding:0; pointer-events:auto; overflow:hidden;
+  }
+  html.rot #side{width:clamp(236px,27.5vh,440px);}
+  /* 전술 칩 4개: 한 줄 균등 카드(시안) */
+  #tacticbar{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding:10px 10px 6px; border-bottom:none;}
+  .tac{
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    min-height:clamp(34px,calc(var(--appH,390px)*.062),64px);
+    padding:4px 2px; border-radius:10px; border:1px solid rgba(212,175,55,.55);
+    background:linear-gradient(180deg,rgba(24,48,32,.95),rgba(10,28,18,.95));
+    color:#f3e9c8; font-size:clamp(10px,calc(var(--appH,390px)*.024),15px); font-weight:700; line-height:1.15;
+  }
+  .tac.on{color:#ffe27a; border-color:#ffd45e; background:linear-gradient(180deg,rgba(64,50,12,.95),rgba(40,32,8,.95));}
+  #cmdzone{padding:2px 10px 10px;}
+  /* 토스트: 알약 배경 제거, 금색 한 줄(시안 '✓ 전술이 적용되었습니다') */
+  #toast{
+    background:none; border:none; border-radius:0; min-height:clamp(17px,calc(var(--appH,390px)*.032),28px);
+    font-size:clamp(11px,calc(var(--appH,390px)*.026),16px); font-weight:800; color:#ffd45e;
+    border-bottom:1px solid rgba(212,175,55,.35); padding:2px 4px 5px; margin-bottom:7px;
+  }
+  #toast[data-kind="ok"],#toast[data-kind="warn"],#toast[data-kind="voice"]{background:none; border:none; border-bottom:1px solid rgba(212,175,55,.35);}
+  #toast[data-kind="ok"]{color:#a6ff7a;} #toast[data-kind="warn"]{color:#ffb1b1;} #toast[data-kind="voice"]{color:#a9d8ff;}
+  /* 주어 선택 헤더 바(시안) */
+  #stagehead{
+    background:linear-gradient(180deg,rgba(20,36,26,.95),rgba(9,22,15,.95));
+    border:1px solid rgba(212,175,55,.5); border-radius:10px;
+    padding:4px 10px; margin-bottom:8px;
+    min-height:clamp(30px,calc(var(--appH,390px)*.055),52px);
+  }
+  #stageTitle{background:none; border:none; padding:0; color:#fff; font-size:clamp(13px,calc(var(--appH,390px)*.03),19px);}
+  /* 주어 그리드 행 높이: 시안 카드 비율 */
+  .sgrid{
+    grid-template-rows:clamp(32px,calc(var(--appH,390px)*.072),64px) clamp(36px,calc(var(--appH,390px)*.088),80px) repeat(4,clamp(42px,calc(var(--appH,390px)*.105),96px));
+    gap:clamp(4px,calc(var(--appH,390px)*.009),9px);
+  }
+  .sbtn,.cbtn{
+    border-radius:10px; border:1px solid rgba(212,175,55,.45);
+    background:linear-gradient(180deg,rgba(18,40,27,.96),rgba(8,24,16,.96));
+  }
+  .sbtn.all{
+    justify-content:center; gap:8px;
+    background:linear-gradient(180deg,#14524a,#0b3636); border-color:rgba(94,234,212,.55);
+  }
+  .sbtn.all .sname{font-size:clamp(14px,calc(var(--appH,390px)*.034),21px); color:#e6fff8;}
+  .sbtn.all .sdesc{display:none;}
+  .sbtn.grp{align-items:center; text-align:center; padding:3px 2px;}
+  .sbtn.grp .gname{font-size:clamp(11px,calc(var(--appH,390px)*.027),17px); color:#fff;}
+  .sbtn.grp .gnum{font-size:clamp(9px,calc(var(--appH,390px)*.021),13px); color:#ffd45e;}
+  .sbtn.pl{align-items:stretch; justify-content:center; padding:5px clamp(6px,calc(var(--appH,390px)*.014),12px); gap:5px;}
+  .sbtn .snum{font-size:clamp(15px,calc(var(--appH,390px)*.036),24px); color:#ffd45e;}
+  .sbtn .snm{font-size:clamp(11px,calc(var(--appH,390px)*.026),16px); color:#fff;}
+  .sbtn .srole{
+    margin-left:auto; color:#dff2ff; background:#1c6fb8; border:none; border-radius:5px;
+    font-size:clamp(8px,calc(var(--appH,390px)*.019),11px); font-weight:800; padding:1px 5px;
+  }
+  .sbtn .stbar{height:clamp(4px,calc(var(--appH,390px)*.009),7px); background:rgba(0,0,0,.75); border-radius:99px;}
+  .sbtn .stbar b{background:linear-gradient(90deg,#2ee66b,#c8e64a);}
+  .cgrid{gap:clamp(4px,calc(var(--appH,390px)*.009),9px);}
+  .cbtn{font-size:clamp(11px,calc(var(--appH,390px)*.028),17px);}
+  /* 말하기 버튼: 시안 하단 와이드 금테 버튼 */
+  #microw{padding-top:8px;}
+  #btnMic{
+    min-height:clamp(38px,calc(var(--appH,390px)*.07),64px);
+    border:1.5px solid rgba(212,175,55,.85); border-radius:12px;
+    background:linear-gradient(180deg,#1a2c1e,#0a1a10); color:#fff;
+    font-size:clamp(14px,calc(var(--appH,390px)*.034),21px); font-weight:800;
+    box-shadow:inset 0 1px 0 rgba(255,225,150,.25);
+  }
+  /* 점수판: 전체 폭 바 → 경기장 위 중앙 플로팅 보드(시안) */
+  #topbar{
+    top:10px; right:auto;
+    left:calc((100% - var(--sideW,250px)) / 2);
+    transform:translateX(-50%);
+    width:clamp(330px,50vw,800px);
+    display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+    padding:7px 18px 6px;
+    background:linear-gradient(180deg,rgba(16,38,64,.96),rgba(7,20,38,.96));
+    border:1px solid rgba(212,175,55,.6); border-radius:12px;
+    box-shadow:0 8px 24px rgba(0,0,0,.5);
+    backdrop-filter:none; -webkit-backdrop-filter:none;
+  }
+  html.rot #topbar{width:clamp(330px,50vh,800px); padding:7px 18px 6px;}
+  .teamScore{align-items:center; gap:9px;}
+  .tm-blue{justify-content:flex-start;} .tm-red{justify-content:flex-end;}
+  .teamScore .nm{font-size:clamp(13px,calc(var(--appH,390px)*.032),21px); font-weight:800; color:#fff; letter-spacing:0;}
+  .teamScore .sc{font-size:clamp(20px,calc(var(--appH,390px)*.05),34px); font-weight:800; color:#fff;}
+  .tm-blue .sc,.tm-red .sc{color:#fff;}
+  .shield{flex:0 0 auto; width:clamp(15px,calc(var(--appH,390px)*.036),24px); height:clamp(18px,calc(var(--appH,390px)*.043),29px);
+    clip-path:polygon(50% 0,100% 12%,100% 55%,50% 100%,0 55%,0 12%);}
+  .shield.blue{background:linear-gradient(180deg,#5dbcff,#1c6fb8);}
+  .shield.red{background:linear-gradient(180deg,#ff8080,#b83838);}
+  #clockbox{min-width:clamp(76px,calc(var(--appH,390px)*.2),150px);}
+  #clock{font-size:clamp(20px,calc(var(--appH,390px)*.052),36px); font-weight:800; color:#fff; letter-spacing:1px;}
+  #clock::before{content:'⏱ '; color:#ffd45e; font-size:.72em; vertical-align:2px;}
+  #clock.urgent{color:#ff8080;}
+  #phaseLbl{background:none; border:none; padding:0; font-size:clamp(9px,calc(var(--appH,390px)*.022),13px); color:#ffd45e; letter-spacing:1px;}
+  #diffTag{font-size:clamp(9px,calc(var(--appH,390px)*.022),13px); color:#cfe0ee;}
+  /* 타이틀: 시안처럼 조명 글로우 + 큰 로고 + 네이비 난이도 패널 */
+  #ovReady{background:
+    radial-gradient(38% 30% at 16% 6%,rgba(160,210,255,.5),transparent 70%),
+    radial-gradient(38% 30% at 84% 6%,rgba(160,210,255,.5),transparent 70%),
+    radial-gradient(90% 55% at 50% 30%,rgba(124,252,77,.16),transparent 62%),
+    linear-gradient(180deg,#06182e 0%,#08263a 34%,#0a2f1a 68%,#0e4a22 100%);}
+  #ovReady .title-logo{font-size:clamp(52px,calc(var(--appH,390px)*.19),110px); -webkit-text-stroke:2px rgba(6,30,16,.55);}
+  #ovReady .diffpick{background:rgba(6,22,40,.88); border:1px solid rgba(120,180,230,.4); border-radius:16px; padding:10px 12px; max-width:680px;}
+  #ovReady #btnKick{border-radius:18px; padding:clamp(12px,calc(var(--appH,390px)*.034),20px) clamp(48px,calc(var(--appH,390px)*.16),90px);}
+  html.compactH #tacticbar{padding:5px 6px 3px;}
+  html.compactH .tac{min-height:28px; font-size:9.5px;}
+  html.compactH #stagehead{min-height:26px; margin-bottom:4px;}
+  html.compactH .sgrid{grid-template-rows:26px 28px repeat(4,32px); gap:3px;}
+  html.compactH #btnMic{min-height:30px; font-size:13px;}
+  html.compactH #topbar{padding:4px 12px 3px;}
+  #kickFx{right:var(--sideW,250px);}
+
 </style>
 </head>
 <body>
  <div id="app">
   <div id="topbar">
-    <div class="teamScore tm-blue"><span class="nm">우리팀</span><span class="sc" id="scoreBlue">0</span></div>
+    <div class="teamScore tm-blue"><span class="shield blue"></span><span class="nm">우리팀</span><span class="sc" id="scoreBlue">0</span></div>
     <div id="clockbox"><div id="clock">00:00</div><div class="subLbl"><span id="phaseLbl">준비</span><span id="diffTag">난이도 보통 0</span></div></div>
-    <div class="teamScore tm-red"><span class="sc" id="scoreRed">0</span><span class="nm">상대팀</span></div>
+    <div class="teamScore tm-red"><span class="sc" id="scoreRed">0</span><span class="nm">상대팀</span><span class="shield red"></span></div>
   </div>
   <div id="main">
   <div id="wrap">
@@ -3306,7 +3430,7 @@ let vScale=1, vW=100, vH=100; // CSS px per world unit, visible world size (unit
 let sprScale=1;               // 선수·공 도트 스프라이트 배율: 폰 가로 기준(vScale≈3.52)에서 1배, 화면이 커질수록 정수 배(2x·3x…)로 선명하게 확대
 let camX=FW/2, camY=FH/2;     // camera centre in world x / y
 let rotated=false;            // 세로 뷰포트 → 앱 셸을 90도 회전해 가로 화면으로 고정
-let topH=30;                  // 상단 점수판 오버레이의 로컬 높이(CSS px) — 지휘부·미니맵이 그 아래에서 시작하게
+let topH=30, sideW=250, viewOffX=0; // 지휘부 폭·경기장 중심 오프셋(시안: 패널은 경기장 밖 솔리드 영역)                  // 상단 점수판 오버레이의 로컬 높이(CSS px) — 지휘부·미니맵이 그 아래에서 시작하게
 function isPortraitViewport(){ return window.innerHeight > window.innerWidth; }
 function applyOrientation(){
   rotated=isPortraitViewport();
@@ -3324,11 +3448,14 @@ function tryLockLandscape(){
 }
 function computeView(){
   const w=cv.width/dpr, h=cv.height/dpr;
+  const pw=Math.max(220,w-sideW-24); // 패널을 뺀 경기장 영역 폭
+  viewOffX=-sideW/2;
   // 실제 비율 경기장(210×136)이 화면에 보이는 배율: 세로는 FH의 1.4~2.1배(1.4*h/FH), 가로는 FW의 약 1.5배(1.5*w/FW)가 보이도록 줌아웃한다.
   // 두 조건 중 큰 배율을 써서 어떤 가로 비율에서도 화면이 경기장보다 좁아 공 추적 카메라가 움직인다.
-  vScale=Math.max((1.4*h)/FH, (1.5*w)/FW);
+  // 시안처럼 경기장 전체가 패널 왼쪽 영역에 들어오게 핏 + 살짝 줌(공 추적 여지)
+  vScale=Math.min(pw/(FW+2*CAM_M), h/(FH+2*CAM_M))*1.1;
   vW=w/vScale; vH=h/vScale;
-  sprScale=Math.max(1, Math.round(vScale/4.8)); // 폰 가로(844×390, vScale≈6.03)에서 1배, 데스크톱(1280×720, vScale≈9.14)에서 2배 — 도트가 깨지지 않도록 정수 배율로 맞춘다
+  sprScale=Math.max(1, Math.round(vScale/2.7)); // 전체 경기장 뷰에서도 선수가 시안 크기로 보이게 정수 배율
 }
 function camLimits(){
   if(vW>=FW+2*CAM_M) return [FW/2,FW/2];
@@ -3351,6 +3478,8 @@ function resize(){
   document.documentElement.style.setProperty('--appH', appH+'px');
   document.documentElement.classList.toggle('compactH', appH<345);
   topH=$('topbar').offsetHeight||30;
+  sideW=($('side').offsetWidth||250)+16;
+  document.documentElement.style.setProperty('--sideW', sideW+'px');
   document.documentElement.style.setProperty('--topH', topH+'px');
   computeView();
   const lim=camLimits(); camX=clamp(camX,lim[0],lim[1]);
@@ -3363,7 +3492,7 @@ if(window.visualViewport) window.visualViewport.addEventListener('resize',resize
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) resize(); });
 function fieldToPx(x,y){
   const left=camX-vW/2, top=camY-vH/2;
-  return {x:(x-left)*vScale, y:(y-top)*vScale};
+  return {x:(x-left)*vScale+viewOffX, y:(y-top)*vScale};
 }
 function updateCamera(dt){
   const lim=camLimits(), limY=camLimitsY();
@@ -3407,10 +3536,10 @@ function makePlayerSprite(team,num,role,pose){
   const c=document.createElement('canvas'); c.width=W; c.height=H;
   const g=c.getContext('2d');
   const R=(x,y,w,h,col)=>{g.fillStyle=col; g.fillRect(x,y,w,h);};
-  const T=team==='B'?{shirt:'#2f86dc',dark:'#1a5aa0',short:'#143a66'}:{shirt:'#e0524b',dark:'#9c2b28',short:'#641a18'};
+  const T=team==='B'?{shirt:'#2470d8',dark:'#174a96',short:'#f2f5f8'}:{shirt:'#d92c26',dark:'#961a16',short:'#7a1612'};
   let shirt=T.shirt,dark=T.dark,short=T.short,numCol='#ffffff';
   if(role==='GK'){
-    shirt=team==='B'?'#ecd44e':'#f08a3a'; dark=team==='B'?'#b09a22':'#b45f1c';
+    shirt=team==='B'?'#f2d81e':'#25c24e'; dark=team==='B'?'#b09a10':'#148236';
     short='#2a2e33'; numCol=team==='B'?'#3a3208':'#3a1c06';
   }
   const skin='#f2c9a0', skinDark='#d6a377', hair=HAIRS[(num*7+(team==='B'?0:3))%HAIRS.length];
@@ -3513,29 +3642,29 @@ function buildBg(){
   bgc.width=bw; bgc.height=bh;
   const c=bgc.getContext('2d');
   c.setTransform(pu,0,0,pu,CAM_M*pu,CAM_M*pu);
-  c.fillStyle='#0a2415'; c.fillRect(-CAM_M,-CAM_M,FW+2*CAM_M,FH+2*CAM_M);
+  c.fillStyle='#0d2b18'; c.fillRect(-CAM_M,-CAM_M,FW+2*CAM_M,FH+2*CAM_M);
   // 관중·광고판 묶음7: 경기장 바깥 여백에 광고판 띠 + 관중 점
   {
     let sd=4242; const r2=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
-    const ads=['#123a6b','#6b1212','#0d4d2e','#4d3a08'];
+    const ads=['#1555a8','#1b6fd0','#123a6b','#c22e2e'];
     for(let i=0;i<14;i++){ c.fillStyle=ads[i%4]; c.fillRect(i*(FW/14),-2.9,FW/14-0.6,2.6); c.fillRect(i*(FW/14),FH+0.3,FW/14-0.6,2.6); }
     c.fillStyle='rgba(255,255,255,0.85)';
     for(let i=0;i<14;i++){ c.fillRect(i*(FW/14)+2,-1.9,4,0.7); c.fillRect(i*(FW/14)+2,FH+1.3,4,0.7); }
     const cols=['#d9c8a9','#7fb2e5','#e58a7f','#f2e3c9','#9fd9a8'];
-    for(let i=0;i<900;i++){
+    for(let i=0;i<1600;i++){
       const top=r2()<0.5; const x=r2()*FW; const y=top? -5.7+r2()*2.6 : FH+3.1+r2()*2.6;
       c.fillStyle=cols[Math.floor(r2()*cols.length)]; c.fillRect(x,y,0.55,0.55);
     }
   }
   // mowing stripes (alternating night-grass tones)
-  const sw=FW/10;
-  for(let i=0;i<10;i++){
-    c.fillStyle=i%2?'#1d6b34':'#175c2c';
+  const sw=FW/18;
+  for(let i=0;i<18;i++){
+    c.fillStyle=i%2?'#37a83f':'#2c9134';
     c.fillRect(i*sw,0,sw,FH);
   }
   // floodlight glow (시안 톤)
   const glow=c.createRadialGradient(FW/2,FH/2,10,FW/2,FH/2,FW*0.62);
-  glow.addColorStop(0,'rgba(255,255,220,0.14)'); glow.addColorStop(1,'rgba(0,0,0,0.22)');
+  glow.addColorStop(0,'rgba(255,255,220,0.16)'); glow.addColorStop(1,'rgba(0,0,0,0.16)');
   c.fillStyle=glow; c.fillRect(0,0,FW,FH);
   // pixel grass speckle (deterministic)
   let seed=1337; const rng=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
@@ -3545,12 +3674,12 @@ function buildBg(){
     c.fillRect(Math.floor(x*2)/2, Math.floor(y*2)/2, 0.5, 0.5);
   }
   // chalk lines
-  c.strokeStyle='rgba(232,243,236,0.72)'; c.lineWidth=Math.max(0.5,1.5/pu);
+  c.strokeStyle='rgba(255,255,255,0.92)'; c.lineWidth=Math.max(0.45,2/pu);
   const ln=(x1,y1,x2,y2)=>{c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();};
   c.strokeRect(0,0,FW,FH);
   ln(FW/2,0,FW/2,FH);
   c.beginPath(); c.arc(FW/2,FH/2,CIRCLE_R,0,Math.PI*2); c.stroke();
-  c.beginPath(); c.arc(FW/2,FH/2,0.75,0,Math.PI*2); c.fillStyle='rgba(232,243,236,0.72)'; c.fill();
+  c.beginPath(); c.arc(FW/2,FH/2,0.75,0,Math.PI*2); c.fillStyle='rgba(255,255,255,0.92)'; c.fill();
   c.strokeRect(0,FH/2-PEN_W,PEN_D,PEN_W*2); c.strokeRect(FW-PEN_D,FH/2-PEN_W,PEN_D,PEN_W*2); // penalty boxes
   c.strokeRect(0,FH/2-SIX_W,SIX_D,SIX_W*2); c.strokeRect(FW-SIX_D,FH/2-SIX_W,SIX_D,SIX_W*2); // six-yard boxes
   c.beginPath(); c.arc(PEN_SPOT,FH/2,0.65,0,7); c.fill(); c.beginPath(); c.arc(FW-PEN_SPOT,FH/2,0.65,0,7); c.fill();
@@ -3568,7 +3697,8 @@ function buildBg(){
 
 function rrect(x,y,w2,h2,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w2,y,x+w2,y+h2,r);ctx.arcTo(x+w2,y+h2,x,y+h2,r);ctx.arcTo(x,y+h2,x,y,r);ctx.arcTo(x,y,x+w2,y,r);ctx.closePath();}
 function drawMini(w){
-  const mw=Math.round(clamp(w*0.16,84,116)), mh=Math.round(mw*FH/FW), mx=Math.round((w-mw)/2), my=Math.round(topH+8); // 경기장 비율(210:136 ≈ 1.54:1) 그대로 — 좁은 세로 비율에 맞춰 작게
+  const pw2=Math.max(220,w-sideW-24);
+  const mw=Math.round(pw2*0.82), mh=13, mx=Math.round((w-sideW-mw)/2), my=Math.round(topH+22); // 시안: 점수판 아래 와이드 얇은 바
   ctx.save();
   rrect(mx-5,my-4,mw+10,mh+8,8); ctx.fillStyle='rgba(6,18,11,0.88)'; ctx.fill(); // 묶음12 미니맵
   ctx.strokeStyle='rgba(255,212,94,0.55)'; ctx.lineWidth=1.2; ctx.stroke();
@@ -3580,16 +3710,16 @@ function drawMini(w){
   ctx.fillStyle='rgba(255,212,94,0.16)'; ctx.fillRect(mx+l*mw,my+vt*mh,(r-l)*mw,Math.max(1,(vb-vt)*mh));
   if(r-l<0.999||vb-vt<0.999){ ctx.strokeStyle='rgba(255,212,94,0.85)'; ctx.strokeRect(mx+l*mw+0.5,my+vt*mh+0.5,Math.max(1,(r-l)*mw-1),Math.max(1,(vb-vt)*mh-1)); }
   for(const p of onField()){
-    ctx.beginPath(); ctx.arc(mx+clamp(p.x/FW,0,1)*mw, my+clamp(p.y/FH,0,1)*mh, 1.5, 0, 7);
+    ctx.beginPath(); ctx.arc(mx+clamp(p.x/FW,0,1)*mw, my+mh/2+(clamp(p.y/FH,0,1)-0.5)*6, 2.2, 0, 7);
     ctx.fillStyle=p.team==='B'?'#5dbcff':'#ff8080'; ctx.fill(); ctx.strokeStyle='rgba(0,0,0,0.55)'; ctx.lineWidth=0.6; ctx.stroke();
   }
   const sel=targetPlayer();
   if(sel&&sel.on!==false){
-    ctx.beginPath(); ctx.arc(mx+clamp(sel.x/FW,0,1)*mw, my+clamp(sel.y/FH,0,1)*mh, 3.4, 0, 7);
+    ctx.beginPath(); ctx.arc(mx+clamp(sel.x/FW,0,1)*mw, my+mh/2+(clamp(sel.y/FH,0,1)-0.5)*6, 4.2, 0, 7);
     ctx.strokeStyle='#ffd45e'; ctx.lineWidth=1.4; ctx.stroke();
   }
   const b=G.ball;
-  ctx.beginPath(); ctx.arc(mx+clamp(b.x/FW,0,1)*mw, my+clamp(b.y/FH,0,1)*mh, 2.3, 0, 7);
+  ctx.beginPath(); ctx.arc(mx+clamp(b.x/FW,0,1)*mw, my+mh/2+(clamp(b.y/FH,0,1)-0.5)*6, 3, 0, 7);
   ctx.fillStyle='#ffd45e'; ctx.fill(); ctx.strokeStyle='#000'; ctx.lineWidth=0.8; ctx.stroke();
   ctx.restore();
 }
@@ -3682,7 +3812,7 @@ function render(){
   ctx.fillStyle='#07110c'; ctx.fillRect(0,0,cv.width,cv.height);
   if(bgc){
     const left=camX-vW/2, top=camY-vH/2;
-    ctx.drawImage(bgc, Math.round((-CAM_M-left)*vScale*dpr), Math.round((-CAM_M-top)*vScale*dpr));
+    ctx.drawImage(bgc, Math.round(((-CAM_M-left)*vScale+viewOffX)*dpr), Math.round((-CAM_M-top)*vScale*dpr));
   }
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.imageSmoothingEnabled=false;
@@ -3817,9 +3947,9 @@ function render(){
     const cx=Math.round(px.x);
     const buffed=buffActive(p);
     // stamina bar above the head (pixel segments) — 22×4px at s=1 on a dark frame so it reads clearly on grass
-    const bw=Math.round(22*s), barH=Math.max(2,Math.round(4*s)), pad=Math.max(2,Math.round(2*s));
+    const bw=Math.round(24*s), barH=Math.max(2,Math.round(3.4*s)), pad=Math.max(1,Math.round(1.4*s));
     const bx=cx-Math.floor(bw/2), by=topY-Math.round(2*s)-pad-barH;
-    ctx.fillStyle='rgba(0,0,0,0.85)'; ctx.fillRect(bx-pad,by-pad,bw+2*pad,barH+2*pad);
+    ctx.fillStyle='rgba(0,0,0,0.72)'; ctx.fillRect(bx-pad,by-pad,bw+2*pad,barH+2*pad);
     const maxW=Math.max(1,Math.round(bw*p.maxSt/100));   // ceiling still available (shrinks as fatigue accumulates)
     const stW=Math.min(maxW,Math.round(bw*p.st/100));
     const stR=stFrac(p);
@@ -3833,16 +3963,13 @@ function render(){
       ctx.fillStyle='rgba(255,255,255,0.95)';
       ctx.fillRect(clamp(bx+maxW-Math.floor(tickW/2),bx,bx+bw-tickW),by,tickW,barH);             // bright tick marks the current maxSt ceiling
     }
-    // name (below the feet, on the grass)
-    const nameY=groundY+Math.round((11+(p.num%2)*4)*s); // 이름표 겹침 완화: 번호 홀짝으로 높이 분리
-    ctx.font=Math.round(9*s)+'px Galmuri11, Pretendard, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    const label=p.num+' '+p.name;
-    const nw=ctx.measureText(label).width+Math.round(7*s), nh=Math.round(11*s);
-    ctx.fillStyle=p.team==='B'?'rgba(10,32,64,0.78)':'rgba(64,14,14,0.78)';
-    rrect(cx-nw/2,nameY-nh/2,nw,nh,Math.round(3*s)); ctx.fill();
-    ctx.strokeStyle=p.team==='B'?'rgba(95,188,255,0.55)':'rgba(255,128,128,0.55)'; ctx.lineWidth=Math.max(1,s*0.8); ctx.stroke();
-    ctx.fillStyle='rgba(240,248,242,0.97)'; ctx.fillText(label, cx, nameY);
-    let subY=nameY+Math.round(10*s);
+    // 시안: 이름표 없이 머리 위 번호 + 체력바만
+    ctx.font='bold '+Math.round(9*s)+'px Pretendard, sans-serif'; ctx.textAlign='right'; ctx.textBaseline='middle';
+    ctx.lineWidth=Math.max(2,2.4*s); ctx.strokeStyle='rgba(0,0,0,0.65)';
+    ctx.strokeText(String(p.num), bx-pad-Math.round(2*s), by+barH/2);
+    ctx.fillStyle='#ffffff'; ctx.fillText(String(p.num), bx-pad-Math.round(2*s), by+barH/2);
+    ctx.textAlign='center';
+    let subY=groundY+Math.round(11*s);
     if(p.exhausted){
       ctx.fillStyle='#ffb35e'; ctx.font='bold '+Math.round(8*s)+'px Pretendard, sans-serif';
       ctx.fillText('😮‍💨 지침', cx, subY); subY+=Math.round(9*s);
@@ -3904,15 +4031,15 @@ function render(){
     const fade=G.bannerT<0.25?Math.max(0,G.bannerT/0.25):1;
     ctx.save();
     ctx.globalAlpha=fade;
-    ctx.translate(w/2,h*0.42); ctx.scale(pop,pop); ctx.translate(-w/2,-h*0.42);
+    const bcx=(w-sideW)/2; ctx.translate(bcx,h*0.42); ctx.scale(pop,pop); ctx.translate(-bcx,-h*0.42);
     ctx.font='bold '+bfs+'px Black Han Sans, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     const btw=ctx.measureText(G.banner).width, bpad=isGoal?34:22, bh2=bfs+22;
     ctx.fillStyle=isGoal?'rgba(20,60,28,0.85)':isFoul?'rgba(70,18,18,0.85)':isCorner?'rgba(60,44,8,0.85)':isKick?'rgba(14,40,64,0.85)':'rgba(6,18,11,0.8)';
-    rrect(w/2-btw/2-bpad,h*0.42-bh2/2,btw+bpad*2,bh2,14); ctx.fill();
+    rrect(bcx-btw/2-bpad,h*0.42-bh2/2,btw+bpad*2,bh2,14); ctx.fill();
     ctx.strokeStyle=isGoal?'rgba(124,252,77,0.95)':isFoul?'rgba(245,91,91,0.9)':isPost?'rgba(255,179,94,0.9)':'rgba(255,212,94,0.8)'; ctx.lineWidth=2; ctx.stroke();
-    ctx.lineWidth=5; ctx.strokeStyle='rgba(0,0,0,0.65)'; ctx.strokeText(G.banner,w/2,h*0.42);
+    ctx.lineWidth=5; ctx.strokeStyle='rgba(0,0,0,0.65)'; ctx.strokeText(G.banner,bcx,h*0.42);
     ctx.fillStyle=isGoal?'#a6ff7a':isFoul?'#ffb1b1':isPost?'#ffc98a':isCorner?'#ffe27a':isKick?'#a8d8ff':'rgba(255,212,94,0.98)';
-    ctx.fillText(G.banner,w/2,h*0.42);
+    ctx.fillText(G.banner,bcx,h*0.42);
     ctx.restore();
   }
   // 묶음16 공격 방향 표시: 경기 중 왼쪽 아래에 우리팀 공격 방향(오른쪽) 알약
