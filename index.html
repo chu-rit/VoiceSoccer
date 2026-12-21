@@ -4472,7 +4472,17 @@ function motionSprite(p){ // 우선순위: 슬라이딩(기존 경로) > 킥 > �
   if(p.slideT>0||p.downT>0) return null;
   p.svx=(p.svx??p.vx)+(p.vx-(p.svx??p.vx))*0.08;
   p.svy=(p.svy??p.vy)+(p.vy-(p.svy??p.vy))*0.08;
-  if(p.svx>2)p.face=1; else if(p.svx<-2)p.face=-1;
+  if(absT>=(p.dirLock||0)){
+    let ch=false;
+    if(p.svx>3&&(p.face||1)!==1){p.face=1;ch=true;}
+    else if(p.svx<-3&&(p.face||1)!==-1){p.face=-1;ch=true;}
+    const ax2=Math.abs(p.svx),ay2=Math.abs(p.svy);
+    let vm=p.vmode||'side';
+    if(ax2>ay2*1.3+1)vm='side';
+    else if(ay2>ax2*1.3+1)vm=p.svy>0?'front':'back';
+    if(vm!==(p.vmode||'side')){p.vmode=vm;ch=true;}
+    if(ch)p.dirLock=absT+0.4;
+  }
   const flip=(p.face||1)<0;
   const red=p.team==='R', gk=p.role==='GK'?'G':'';
   const grab=(img,nf,fi,fl,tag)=>{
@@ -4486,10 +4496,7 @@ function motionSprite(p){ // 우선순위: 슬라이딩(기존 경로) > 킥 > �
   if(p.z>0.12){ const s=grab(JMP_IMG,1,0,flip,'jp'); if(s)return s; }
   const spd=Math.hypot(p.vx,p.vy);
   if(spd>2.2){
-    const ax=Math.abs(p.svx),ay=Math.abs(p.svy);
     if(!p.vmode)p.vmode='side';
-    if(ax>ay*1.5+0.8)p.vmode='side';
-    else if(ay>ax*1.5+0.8)p.vmode=p.svy>0?'front':'back';
     const hz=p.sprint?12:6;
     const seq=[0,1,2,1];
     const fi=seq[Math.floor(absT*hz+p.num*0.37)%4];
