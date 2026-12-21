@@ -3147,11 +3147,11 @@ function tryLockLandscape(){
 }
 function computeView(){
   const w=cv.width/dpr, h=cv.height/dpr;
-  // 실제 비율 경기장(210×136)이 화면에 보이는 배율: 세로는 FH의 약 2.8~3.1배(2*h/FH), 가로는 FW의 약 2.0~2.2배(2.2*w/FW)가 보이도록 확대한다.
+  // 실제 비율 경기장(210×136)이 화면에 보이는 배율: 세로는 FH의 1.4~2.1배(1.4*h/FH), 가로는 FW의 약 1.5배(1.5*w/FW)가 보이도록 줌아웃한다.
   // 두 조건 중 큰 배율을 써서 어떤 가로 비율에서도 화면이 경기장보다 좁아 공 추적 카메라가 움직인다.
-  vScale=Math.max((2*h)/FH, (2.2*w)/FW);
+  vScale=Math.max((1.4*h)/FH, (1.5*w)/FW);
   vW=w/vScale; vH=h/vScale;
-  sprScale=Math.max(1, Math.round(vScale/4.2)); // 폰 가로(844×390, vScale≈8.84)에서 2배 — 도트가 깨지지 않도록 정수 배율로 맞춘다
+  sprScale=Math.max(1, Math.round(vScale/4.8)); // 폰 가로(844×390, vScale≈6.03)에서 1배, 데스크톱(1280×720, vScale≈9.14)에서 2배 — 도트가 깨지지 않도록 정수 배율로 맞춘다
 }
 function camLimits(){
   if(vW>=FW+2*CAM_M) return [FW/2,FW/2];
