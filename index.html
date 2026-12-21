@@ -358,24 +358,25 @@ const blue=[
   P(14,'문시우','MF',[72,76,58,60],'투지형')      // bench
 ];
 const redNames={1:'오세림',2:'나도윤',3:'고익현',4:'안재혁',5:'류승민',6:'임태윤',7:'윤도경',8:'유정식',9:'정우진',10:'문성렬',11:'하재구'};
-function mkRed(num,role,base){return{num,name:redNames[num],role,per:'모범생',team:'R',
+function mkRed(num,role,base,per){return{num,name:redNames[num],role,per,team:'R',
   spd:base[0],pass:base[1],shoot:base[2],def:base[3],
   st:100,maxSt:100,sprint:false,sprintCtx:'idle',exhausted:false,mental:100,x:0,y:0,z:0,vx:0,vy:0,vz:0,dvx:0,dvy:0,
   bubble:null,bubbleT:0,buffUntil:0,buffMult:1,buffBonus:0,buffTier:0,buffKind:'',
   passIgnoreUsed:false,scoldCount:0,lastScoldT:-99,cool:0,markId:null,boxMode:false,
   jumpCd:0,headCd:0,kickLock:0,touchCd:0,tackleCd:0,kickAnim:0,decideT:0,runDir:null};}
+// 레드도 블루 선발 11명과 같은 포지션별 성격 분포(모범생 6·독불장군 2·투지형 2·유리멘탈 1)로 배분
 const red=[
-  mkRed(1,'GK',[55,70,40,80]),
-  mkRed(2,'DF',[72,70,50,76]),
-  mkRed(3,'DF',[74,64,52,78]),
-  mkRed(4,'DF',[72,66,48,77]),
-  mkRed(5,'DF',[70,64,50,75]),
-  mkRed(6,'MF',[75,80,68,58]),
-  mkRed(7,'MF',[73,78,64,58]),
-  mkRed(8,'MF',[75,80,68,58]),
-  mkRed(9,'FW',[82,66,80,46]),
-  mkRed(10,'MF',[76,82,72,56]),
-  mkRed(11,'FW',[83,66,82,46])
+  mkRed(1,'GK',[55,70,40,80],'모범생'),
+  mkRed(2,'DF',[72,70,50,76],'모범생'),
+  mkRed(3,'DF',[74,64,52,78],'투지형'),
+  mkRed(4,'DF',[72,66,48,77],'모범생'),
+  mkRed(5,'DF',[70,64,50,75],'모범생'),
+  mkRed(6,'MF',[75,80,68,58],'독불장군'),
+  mkRed(7,'MF',[73,78,64,58],'유리멘탈'),
+  mkRed(8,'MF',[75,80,68,58],'모범생'),
+  mkRed(9,'FW',[82,66,80,46],'독불장군'),
+  mkRed(10,'MF',[76,82,72,56],'투지형'),
+  mkRed(11,'FW',[83,66,82,46],'모범생')
 ];
 const all=()=>blue.concat(red);
 const onField=()=>all().filter(p=>p.on!==false);
@@ -509,8 +510,7 @@ function acc(p,base){ // accuracy multiplier
   let m=base*(0.7+0.3*(p.mental/100))*(0.75+0.25*stFrac(p));
   if(buffActive(p)) m*=(1+(p.buffBonus||0)/100); // 버프 스탯 가산(+10/+5/+2)을 정확도에도 반영
   m*=buffMul(p);
-  if(p.per==='모범생') m*=1.08;
-  return m;
+  return m; // 성격은 정확도·능력치 배율에 관여하지 않음(순수 플레이 스타일·코칭 반응만)
 }
 function massOf(p){ return 1 + effStat(p,'def')*0.003 + p.st*0.002; } // stronger players shove more in body duels
 
@@ -1381,7 +1381,7 @@ function tackleAttempt(p,c){
     p.tackleCd=0.5; p.kickAnim=0.14;
     p.vx+=(b.x-p.x)*1.1; p.vy+=(b.y-p.y)*1.1; // lunge in
     exertMax(p,0.25); // duel effort accumulates fatigue
-    const chance=clamp((effStat(p,'def')*acc(p,1)*(p.per==='투지형'?1.15:1)-effStat(c,'spd')*0.25)/100,0.08,0.85);
+    const chance=clamp((effStat(p,'def')*acc(p,1)-effStat(c,'spd')*0.25)/100,0.08,0.85); // 성격 보정 없음 — 투지형은 협동 압박·파울 성향 같은 플레이 스타일로만
     if(Math.random()<chance){
       const dx=c.x-p.x, dy=c.y-p.y; const dl=Math.hypot(dx,dy)||1;
       b.vx=dx/dl*rnd(15,25)+rnd(-4,4); b.vy=dy/dl*rnd(15,25)+rnd(-6,6); b.vz=rnd(1.5,3.2);
