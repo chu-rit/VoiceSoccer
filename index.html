@@ -139,17 +139,17 @@
   .sbtn.all{grid-column:1 / -1; flex-direction:row; align-items:center; justify-content:space-between; background:rgba(22,40,30,.66); border-color:rgba(120,175,140,.32);}
   .sbtn.all .sname{font-size:clamp(12px, calc(var(--appH,390px) * .034), 15px); font-weight:800;}
   .sbtn.all .sdesc{flex:0 0 auto; font-size:clamp(9px, calc(var(--appH,390px) * .024), 11px); color:var(--dim);}
-  .sbtn.pl{grid-column:span 4; padding:clamp(2px, calc(var(--appH,390px) * .008), 6px) clamp(3px, calc(var(--appH,390px) * .009), 5px);}
+  .sbtn.pl{grid-column:span 4; padding:clamp(2px, calc(var(--appH,390px) * .008), 6px) clamp(2px, calc(var(--appH,390px) * .007), 4px);}
   .sbtn.grp{
     grid-column:span 4; flex-direction:column; align-items:flex-start; justify-content:center;
     gap:0; background:rgba(28,52,39,.68); border-color:rgba(125,180,145,.34);
-    padding:1px clamp(3px, calc(var(--appH,390px) * .01), 7px);
+    padding:1px clamp(3px, calc(var(--appH,390px) * .008), 5px);
   }
-  .sbtn.grp .gname{display:block; max-width:100%; font-size:clamp(9px, calc(var(--appH,390px) * .0255), 12px); font-weight:800; line-height:1.12; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .sbtn.grp .gnum{display:block; max-width:100%; font-family:'Barlow Condensed','Pretendard',sans-serif; font-size:clamp(7.5px, calc(var(--appH,390px) * .0205), 10px); font-weight:700; line-height:1.1; color:var(--gold); letter-spacing:.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .sbtn .stop{display:flex; align-items:baseline; gap:3px; min-width:0; white-space:nowrap; overflow:hidden;}
-  .sbtn .snum{flex:0 0 auto; font-family:'Barlow Condensed','Pretendard',sans-serif; font-size:clamp(12px, calc(var(--appH,390px) * .035), 16px); font-weight:800; line-height:1; color:var(--gold);}
-  .sbtn .snm{flex:0 1 auto; min-width:0; font-size:clamp(10.5px, calc(var(--appH,390px) * .029), 12.5px); font-weight:800; line-height:1.1; overflow:hidden; text-overflow:ellipsis;}
+  .sbtn.grp .gname{display:block; max-width:100%; font-size:clamp(8.5px, calc(var(--appH,390px) * .023), 11px); font-weight:800; line-height:1.12; letter-spacing:-.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sbtn.grp .gnum{display:block; max-width:100%; font-family:'Barlow Condensed','Pretendard',sans-serif; font-size:clamp(7px, calc(var(--appH,390px) * .019), 9px); font-weight:700; line-height:1.1; color:var(--gold); letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sbtn .stop{display:flex; align-items:baseline; gap:2px; min-width:0; white-space:nowrap; overflow:hidden;}
+  .sbtn .snum{flex:0 0 auto; font-family:'Barlow Condensed','Pretendard',sans-serif; font-size:clamp(11px, calc(var(--appH,390px) * .032), 14px); font-weight:800; line-height:1; color:var(--gold);}
+  .sbtn .snm{flex:0 1 auto; min-width:0; font-size:clamp(10px, calc(var(--appH,390px) * .027), 11.5px); font-weight:800; line-height:1.1; letter-spacing:-.5px; overflow:hidden; text-overflow:ellipsis;}
   .sbtn .srole{flex:0 0 auto; font-size:clamp(7.5px, calc(var(--appH,390px) * .019), 9.5px); line-height:1.15; color:var(--dim); border:1px solid rgba(150,200,170,.24); border-radius:5px; padding:0 2px;}
   .sbtn .sstat{display:flex; align-items:center; gap:2px; min-width:0; font-size:clamp(8px, calc(var(--appH,390px) * .021), 10px); line-height:1; color:var(--dim); white-space:nowrap; overflow:hidden;}
   .sbtn .stbar{flex:1 1 auto; min-width:0; height:4px; background:rgba(5,12,8,.8); border-radius:2px; overflow:hidden; display:block;}
@@ -161,7 +161,7 @@
   .cgrid.team{grid-auto-rows:clamp(30px, calc(var(--appH,390px) * .1), 62px);}
   .cgrid.solo,.cgrid.grp{grid-auto-rows:clamp(34px, calc(var(--appH,390px) * .105), 68px);}
   .cgrid.opp{grid-template-columns:repeat(3, minmax(0,1fr)); grid-auto-rows:clamp(30px, calc(var(--appH,390px) * .088), 54px);}
-  .cgrid.opp .cbtn{font-size:clamp(9.5px, calc(var(--appH,390px) * .026), 12px); padding:0 1px;}
+  .cgrid.opp .cbtn{font-size:clamp(9px, calc(var(--appH,390px) * .024), 11px); letter-spacing:-.4px; padding:0 1px;}
   .cgrid.bench{grid-auto-rows:clamp(34px, calc(var(--appH,390px) * .105), 60px);}
   .cbtn{
     min-width:0; min-height:0; width:100%;
