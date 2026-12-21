@@ -2563,7 +2563,10 @@ function defendAI(p,dt){
     if(m){
       const dx=ownX-m.x, dy=FH/2-m.y; const dl=Math.hypot(dx,dy)||1;
       const stand=delayTactic?5.2:4.4;
-      const mtx=m.x+dx/dl*stand, mty=m.y+dy/dl*stand;
+      // 뒤에 공간이 없으면(공격수가 이미 골라인 근처) 물러나지 않고 타이트하게 붙는다
+      const depthLeft=Math.max(0.4,(Math.abs(ownX-m.x)-1.5)*0.75);
+      const standEff=Math.min(stand,depthLeft);
+      const mtx=m.x+dx/dl*standEff, mty=m.y+dy/dl*standEff;
       const dMark=Math.hypot(mtx-p.x,mty-p.y);
       const markDanger=Math.abs(ownX-m.x)<DEF_THIRD;
       moveTo(p, mtx, mty, dt, delayTactic?0.92:1, wantsSprint(p,!delayTactic&&dMark>5&&(markDanger||(bl&&G.tactic.press>0))), 'chase');
@@ -2649,7 +2652,8 @@ function defendAI(p,dt){
         const step=Math.min(5.5,btl*0.35);
         const laneX=markThreat.x-btvx/btl*step, laneY=markThreat.y-btvy/btl*step; // between ball and threat
         const gtx=ownX-markThreat.x, gty=FH/2-markThreat.y; const gtl=Math.hypot(gtx,gty)||1;
-        const gsX=markThreat.x+gtx/gtl*4.5, gsY=markThreat.y+gty/gtl*4.5;        // goal-side of threat
+        const gsStep=Math.min(4.5,Math.max(1.1,(Math.abs(ownX-markThreat.x)-1.5)*0.7)); // 뒤에 공간 없으면 억지로 더 물러나지 않음
+        const gsX=markThreat.x+gtx/gtl*gsStep, gsY=markThreat.y+gty/gtl*gsStep;  // goal-side of threat
         const cx=clamp(laneX*0.55+gsX*0.45,3,FW-3);
         const cy=clamp(laneY*0.55+gsY*0.45,4,FH-4);
         const blend=Math.abs(ownX-markThreat.x)<FW*0.15?0.62:0.5;
