@@ -1249,7 +1249,8 @@ function P(num,name,role,base,per){return{num,name,role,per,
   st:100,maxSt:100,sprint:false,sprintCtx:'idle',exhausted:false,mental:100,team:'B',x:0,y:0,z:0,vx:0,vy:0,vz:0,dvx:0,dvy:0,
   bubble:null,bubbleT:0,buffUntil:0,buffMult:1,buffBonus:0,buffTier:0,buffKind:'',
   passIgnoreUsed:false,scoldCount:0,lastScoldT:-99,cool:0,markId:null,boxMode:false,
-  jumpCd:0,headCd:0,kickLock:0,touchCd:0,tackleCd:0,kickAnim:0,decideT:0,runDir:null,urgentCmd:null};}
+  jumpCd:0,headCd:0,kickLock:0,touchCd:0,tackleCd:0,kickAnim:0,decideT:0,runDir:null,urgentCmd:null,
+  slideT:0,slideCd:0,downT:0,sdx:0,sdy:0};}
 const blue=[
   P(1,'김도율','GK',[55,70,40,82],'모범생'),
   P(2,'박지후','DF',[70,72,50,74],'모범생'),
@@ -1272,7 +1273,8 @@ function mkRed(num,role,base,per){return{num,name:redNames[num],role,per,team:'R
   st:100,maxSt:100,sprint:false,sprintCtx:'idle',exhausted:false,mental:100,x:0,y:0,z:0,vx:0,vy:0,vz:0,dvx:0,dvy:0,
   bubble:null,bubbleT:0,buffUntil:0,buffMult:1,buffBonus:0,buffTier:0,buffKind:'',
   passIgnoreUsed:false,scoldCount:0,lastScoldT:-99,cool:0,markId:null,boxMode:false,
-  jumpCd:0,headCd:0,kickLock:0,touchCd:0,tackleCd:0,kickAnim:0,decideT:0,runDir:null,urgentCmd:null};}
+  jumpCd:0,headCd:0,kickLock:0,touchCd:0,tackleCd:0,kickAnim:0,decideT:0,runDir:null,urgentCmd:null,
+  slideT:0,slideCd:0,downT:0,sdx:0,sdy:0};}
 // 레드도 블루 선발 11명과 같은 포지션별 성격 분포(모범생 6·독불장군 2·투지형 2·유리멘탈 1)로 배분
 const red=[
   mkRed(1,'GK',[55,70,40,80],'모범생'),
@@ -2337,6 +2339,56 @@ function tackleAttempt(p,c){
     } else if(Math.random()<0.10&&p.per==='투지형'){ foul(p,c); }
   }
 }
+/* ── 슬라이딩 태클: 스탠딩 태클이 닿지 않는 중거리(3.6~9)에서 70% 확률로 돌진 시도.
+   성공하면 공을 강하게 걷어내지만, 빗맞거나 피해지면 잠시 쓰러져 전력 이탈.
+   공격수는 30% 확률로 점프+공 띄우기로 피한다 ── */
+function slideAttempt(p,c){
+  const b=G.ball;
+  if(p.role!=='DF') return;                   // 수비수만
+  if(p.slideT>0||p.downT>0||p.slideCd>0||p.tackleCd>0||p.kickLock>0||b.z>1.2) return;
+  const d=Math.hypot(c.x-p.x,c.y-p.y);
+  if(d<5||d>10) return;                       // 충분히 멀 때만 — 가까우면 스탠딩 태클 영역
+  if(Math.random()>=0.7){ p.slideCd=1.5; return; } // 시도 여부 70% — 실패해도 매 프레임 재시도하지 않게 쿨다운
+  p.slideCd=5; p.slideT=0.55;
+  const dx=b.x-p.x, dy=b.y-p.y; const dl=Math.hypot(dx,dy)||1;
+  p.sdx=dx/dl; p.sdy=dy/dl;
+  const SP=30;
+  p.vx=p.sdx*SP; p.vy=p.sdy*SP;               // 돌진 속도 버스트
+  exertMax(p,0.6);
+  say(p,pick(['들어간다!','뺏는다!!','슬라이딩!']));
+  sfx('tackle');
+  // 공격수 회피 판정 30%: 점프 + 공 띄우기
+  if(Math.random()<0.3){
+    c.vz=JUMP_V*0.55; if(c.z<=0)c.z=0.01;
+    b.vz=Math.max(b.vz,3.4); b.lastTouch=c;
+    say(c,pick(['점프!','피한다!','호호!']));
+  }
+}
+// 슬라이드 진행 프레임 처리 — true면 이번 프레임 AI 생략
+function slideUpdate(p,dt){
+  const b=G.ball;
+  if(p.slideT>0){
+    p.slideT-=dt;
+    steer(p,p.sdx*26,p.sdy*26);               // 돌진 유지
+    if(Math.hypot(p.x-b.x,p.y-b.y)<KICK_R*1.15&&b.z<0.9){
+      // 성공: 공을 강하게 걷어냄
+      b.vx=p.sdx*rnd(20,30)+rnd(-4,4); b.vy=p.sdy*rnd(20,30)+rnd(-5,5); b.vz=rnd(1,2.5);
+      b.lastTouch=p; b.passTo=null; b.shot=false; b.gkMissed=null; b.stillT=0;
+      if(G.ctrl&&G.ctrl.team!==p.team){ G.ctrl.kickLock=0.5; G.ctrl.touchCd=0.35; }
+      say(p,pick(['가지마!','여기 없다!','뺏었다!']));
+      sfx('tackle');
+      p.slideT=0; p.downT=0.9;
+    } else if(p.slideT<=0){
+      // 빗맞음: 쓰러지며 전력 이탈 — 점프로 피하지 못한 캐리어와 충돌했으면 25% 파울
+      const c=G.ctrl;
+      if(c&&c.team!==p.team&&c.z<0.4&&Math.hypot(c.x-p.x,c.y-p.y)<2.6&&Math.random()<0.25) foul(p,c);
+      p.slideT=0; p.downT=0.9;
+    }
+    return true;
+  }
+  if(p.downT>0){ p.downT-=dt; steer(p,0,0); return true; }
+  return false;
+}
 /* ---- off-ball attacking support: open passing lanes, penetrating runs behind the line / into the box ---- */
 function supportAI(p,dt){
   // recompute the off-ball target at ~4Hz; move toward the cached point every frame (no jitter)
@@ -2570,7 +2622,7 @@ function defendAI(p,dt){
       const dMark=Math.hypot(mtx-p.x,mty-p.y);
       const markDanger=Math.abs(ownX-m.x)<DEF_THIRD;
       moveTo(p, mtx, mty, dt, delayTactic?0.92:1, wantsSprint(p,!delayTactic&&dMark>5&&(markDanger||(bl&&G.tactic.press>0))), 'chase');
-      if(ctrl===m&&!delayTactic) tackleAttempt(p,m);
+      if(ctrl===m&&!delayTactic){ tackleAttempt(p,m); slideAttempt(p,m); }
       return;
     }
   }
@@ -2674,7 +2726,7 @@ function defendAI(p,dt){
     if(oppHasBall&&!delayTactic&&dTarget>7&&(dangerZone||pressTac||(plan.threat&&dTarget>5))){ wantSprint=true; sctx='recovery'; }
     else if(chaseLoose&&dTarget>4){ wantSprint=true; sctx='chase'; }
   }
-  if(oppHasBall&&!delayTactic) tackleAttempt(p,ctrl);
+  if(oppHasBall&&!delayTactic){ tackleAttempt(p,ctrl); if(ctrl) slideAttempt(p,ctrl); }
   moveTo(p,tx,ty,dt,eff,wantsSprint(p,wantSprint),sctx);
 }
 function gkAI(p,dt){
@@ -2835,6 +2887,7 @@ function update(dt){
   for(const p of onField()){
     if(p.bubbleT>0){p.bubbleT-=dt; if(p.bubbleT<=0)p.bubble=null;}
     if(p.tackleCd>0)p.tackleCd-=dt;
+    if(p.slideCd>0)p.slideCd-=dt;
     if(p.touchCd>0)p.touchCd-=dt;
     if(p.kickLock>0)p.kickLock-=dt;
     if(p.headCd>0)p.headCd-=dt;
@@ -2874,6 +2927,7 @@ function update(dt){
   // ---- outfield AI: only sets desired velocities (dvx,dvy)
   for(const p of onField()){
     if(p.role==='GK') continue;
+    if(slideUpdate(p,dt)) continue; // 슬라이딩 중·쓰러진 동안은 일반 AI 없음
     if(G.setPiece){
       if(p===G.setPiece.taker){ steer(p,0,0); continue; }
       const tp=setPieceTarget(p,G.setPiece);
@@ -4725,6 +4779,14 @@ function render(){
     const dy=groundY - dh + Math.round(3*s) - Math.round(p.z*vScale*LIFT);
     const buffed=buffActive(p);
     ctx.imageSmoothingEnabled=false; // 도트 스프라이트 확대 시에도 각진 픽셀 유지
+    const sliding=p.slideT>0||p.downT>0;
+    if(sliding){ // 슬라이딩·쓰러진 동안 스프라이트를 진행 방향으로 기울여 눕힘
+      ctx.save();
+      const cxp=sx+dw/2, cyp=dy+dh;
+      ctx.translate(cxp,cyp);
+      ctx.rotate(((p.slideT>0?p.sdx:p.vx)>=0?1:-1)*(p.downT>0?1.35:1.0));
+      ctx.translate(-cxp,-cyp);
+    }
     if(buffed){
       const col=buffCol(p);
       ctx.save();
@@ -4734,6 +4796,7 @@ function render(){
     } else {
       ctx.drawImage(spr,sx,dy,dw,dh);
     }
+    if(sliding) ctx.restore();
   }
 
   for(const p of onField()){ if(p.enterT&&absT-p.enterT<2.5){const px=fieldToPx(p.x,p.y);const a=1-(absT-p.enterT)/2.5;
