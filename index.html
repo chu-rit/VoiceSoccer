@@ -2349,7 +2349,7 @@ function tackleAttempt(p,c){
     } else if(Math.random()<0.10&&p.per==='투지형'){ foul(p,c); }
   }
 }
-/* ── 슬라이딩 태클: 스탠딩 태클이 닿지 않는 중거리(3.6~9)에서 70% 확률로 돌진 시도.
+/* ── 슬라이딩 태클: 스탠딩 태클이 닿지 않는 먼 거리(8~14)에서 70% 확률로 돌진 시도.
    성공하면 공을 강하게 걷어내지만, 빗맞거나 피해지면 잠시 쓰러져 전력 이탈.
    공격수는 30% 확률로 점프+공 띄우기로 피한다 ── */
 function slideAttempt(p,c){
@@ -2357,7 +2357,7 @@ function slideAttempt(p,c){
   if(p.role!=='DF') return;                   // 수비수만
   if(p.slideT>0||p.downT>0||p.slideCd>0||p.tackleCd>0||p.kickLock>0||b.z>1.2) return;
   const d=Math.hypot(c.x-p.x,c.y-p.y);
-  if(d<5||d>10) return;                       // 충분히 멀 때만 — 가까우면 스탠딩 태클 영역
+  if(d<8||d>14) return;                      // 충분히 멀 때만 — 가까우면 스탠딩 태클 영역
   if(Math.random()>=0.7){ p.slideCd=1.5; return; } // 시도 여부 70% — 실패해도 매 프레임 재시도하지 않게 쿨다운
   p.slideCd=5; p.slideT=0.55;
   const dx=b.x-p.x, dy=b.y-p.y; const dl=Math.hypot(dx,dy)||1;
