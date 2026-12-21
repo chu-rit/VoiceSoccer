@@ -373,6 +373,28 @@
   .cbtn.benchbtn .fresh{color:#7CFC4D;font-weight:800;}
   .diffbtn{position:relative;}
   .diffhdr::after{content:" — 버튼에 마우스를 올리면 설명이 떠요";color:#7CFC4D;}
+
+  /* ── 디자인 묶음16: 방송 비네트·조명 글로우·선택색 ── */
+  #wrap::after{content:'';position:absolute;inset:0;z-index:4;pointer-events:none;
+    background:radial-gradient(115% 90% at 50% 42%,transparent 62%,rgba(2,8,5,.38) 100%),
+               linear-gradient(180deg,rgba(255,244,200,.07),transparent 18%);}
+  ::selection{background:rgba(255,212,94,.85);color:#201802;}
+  @media (hover:hover){.bigbtn:hover{filter:brightness(1.07);transform:translateY(-1px);}}
+  @media (prefers-reduced-motion:reduce){.bigbtn:hover{transform:none;}}
+
+  /* ── 디자인 다듬기: 작은 화면·정렬·여백 ── */
+  #topbar{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));}
+  .teamScore{gap:8px;}
+  #side{padding:2px 2px 4px 0;}
+  .sgrid,.cgrid{gap:5px;}
+  .sbtn,.cbtn{align-items:center;}
+  #ovReady .title-how{justify-content:center;align-items:center;row-gap:6px;}
+  #ovReady .title-how span{white-space:nowrap;}
+  @media (max-height:420px){
+    #ovReady .title-logo{font-size:clamp(34px,12vh,56px);}
+    .ov-sub{font-size:11px;line-height:1.35;}
+    #toast{height:13px;font-size:10px;}
+  }
 </style>
 </head>
 <body>
@@ -3532,6 +3554,10 @@ function buildBg(){
   c.strokeRect(0,FH/2-PEN_W,PEN_D,PEN_W*2); c.strokeRect(FW-PEN_D,FH/2-PEN_W,PEN_D,PEN_W*2); // penalty boxes
   c.strokeRect(0,FH/2-SIX_W,SIX_D,SIX_W*2); c.strokeRect(FW-SIX_D,FH/2-SIX_W,SIX_D,SIX_W*2); // six-yard boxes
   c.beginPath(); c.arc(PEN_SPOT,FH/2,0.65,0,7); c.fill(); c.beginPath(); c.arc(FW-PEN_SPOT,FH/2,0.65,0,7); c.fill();
+  // 묶음16 페널티 아크(D): 박스 바깥으로 나온 부분만
+  const arcA=Math.acos((PEN_D-PEN_SPOT)/CIRCLE_R);
+  c.beginPath(); c.arc(PEN_SPOT,FH/2,CIRCLE_R,-arcA,arcA); c.stroke();
+  c.beginPath(); c.arc(FW-PEN_SPOT,FH/2,CIRCLE_R,Math.PI-arcA,Math.PI+arcA); c.stroke();
   // corner arcs
   c.beginPath(); c.arc(0,0,1.6,0,Math.PI/2); c.stroke();
   c.beginPath(); c.arc(FW,0,1.6,Math.PI/2,Math.PI); c.stroke();
@@ -3661,6 +3687,26 @@ function render(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.imageSmoothingEnabled=false;
   drawGoal(0); drawGoal(1);
+  // 묶음16 코너 플래그: 네 모서리 노란 폴 + 흔들리는 삼각 깃발
+  {
+    const s=sprScale, ph=Math.round(15*s);
+    for(const [fx,fy,dir] of [[0,0,1],[FW,0,-1],[0,FH,1],[FW,FH,-1]]){
+      const p=fieldToPx(fx,fy);
+      if(p.x<-30||p.x>w+30||p.y<-40||p.y>h+20) continue;
+      const cx=Math.round(p.x), gy=Math.round(p.y);
+      const wave=Math.sin(absT*6+fx*0.1+fy*0.07)*1.6*s;
+      ctx.fillStyle='rgba(0,0,0,0.3)';
+      ctx.beginPath(); ctx.ellipse(cx,gy,5*s,2*s,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#ffd45e'; ctx.fillRect(cx-Math.max(1,Math.round(s*0.7)),gy-ph,Math.max(2,Math.round(1.4*s)),ph);
+      ctx.fillStyle=dir>0?'#3fa9f5':'#f55b5b';
+      ctx.beginPath();
+      ctx.moveTo(cx,gy-ph);
+      ctx.lineTo(cx+dir*Math.round(11*s),gy-ph+Math.round(3.5*s)+wave);
+      ctx.lineTo(cx,gy-ph+Math.round(7*s));
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='rgba(0,0,0,0.45)'; ctx.lineWidth=Math.max(1,s*0.7); ctx.stroke();
+    }
+  }
   // shadows first
   for(const p of onField()) drawShadow(p.x,p.y,p.z,R_PLAYER*1.05,0.42);
   drawShadow(G.ball.x,G.ball.y,G.ball.z,R_BALL*1.6,0.5);
@@ -3788,7 +3834,7 @@ function render(){
       ctx.fillRect(clamp(bx+maxW-Math.floor(tickW/2),bx,bx+bw-tickW),by,tickW,barH);             // bright tick marks the current maxSt ceiling
     }
     // name (below the feet, on the grass)
-    const nameY=groundY+Math.round(11*s);
+    const nameY=groundY+Math.round((11+(p.num%2)*4)*s); // 이름표 겹침 완화: 번호 홀짝으로 높이 분리
     ctx.font=Math.round(9*s)+'px Galmuri11, Pretendard, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     const label=p.num+' '+p.name;
     const nw=ctx.measureText(label).width+Math.round(7*s), nh=Math.round(11*s);
@@ -3867,6 +3913,23 @@ function render(){
     ctx.lineWidth=5; ctx.strokeStyle='rgba(0,0,0,0.65)'; ctx.strokeText(G.banner,w/2,h*0.42);
     ctx.fillStyle=isGoal?'#a6ff7a':isFoul?'#ffb1b1':isPost?'#ffc98a':isCorner?'#ffe27a':isKick?'#a8d8ff':'rgba(255,212,94,0.98)';
     ctx.fillText(G.banner,w/2,h*0.42);
+    ctx.restore();
+  }
+  // 묶음16 공격 방향 표시: 경기 중 왼쪽 아래에 우리팀 공격 방향(오른쪽) 알약
+  if(G.phase==='play'||G.phase==='golden'){
+    const s=sprScale, pw=Math.round(104*s), ph2=Math.round(20*s), px0=10, py0=h-ph2-10;
+    ctx.save();
+    rrect(px0,py0,pw,ph2,ph2/2);
+    ctx.fillStyle='rgba(6,18,11,0.78)'; ctx.fill();
+    ctx.strokeStyle='rgba(95,188,255,0.65)'; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.fillStyle='#a9d8ff'; ctx.font='bold '+Math.round(10.5*s)+'px Pretendard, sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('우리 공격',px0+pw/2-Math.round(11*s),py0+ph2/2+0.5);
+    const chx=px0+pw-Math.round(17*s)+Math.sin(absT*5)*1.6*s, chy=py0+ph2/2;
+    ctx.fillStyle='#5dbcff';
+    ctx.beginPath();
+    ctx.moveTo(chx,chy-Math.round(4.5*s)); ctx.lineTo(chx+Math.round(7*s),chy); ctx.lineTo(chx,chy+Math.round(4.5*s));
+    ctx.closePath(); ctx.fill();
     ctx.restore();
   }
   drawMini(w);
