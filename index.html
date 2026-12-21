@@ -3648,6 +3648,9 @@ function render(){
     }
     if((touch.team===p.team&&touch.num===p.num)||(touch.team==='G'&&p.team==='B'&&p.role===touch.grp)){
       // 지목된 선수 표시: 발밑 금색 링 + 머리 위 화살표
+      const pulse=1+Math.sin(absT*6)*0.12;
+      ctx.strokeStyle='rgba(255,212,94,0.45)'; ctx.lineWidth=3*s;
+      ctx.beginPath(); ctx.ellipse(cx, groundY, 13*s*pulse, 5.5*s*pulse, 0, 0, Math.PI*2); ctx.stroke();
       ctx.strokeStyle='#ffd45e'; ctx.lineWidth=1.5*s;
       ctx.beginPath(); ctx.ellipse(cx, groundY, 11*s, 4.5*s, 0, 0, Math.PI*2); ctx.stroke();
       ctx.fillStyle='#ffd45e';
