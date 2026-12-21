@@ -3443,8 +3443,9 @@ function rrect(x,y,w2,h2,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w2,y,x
 function drawMini(w){
   const mw=Math.round(clamp(w*0.16,84,116)), mh=Math.round(mw*FH/FW), mx=Math.round((w-mw)/2), my=Math.round(topH+8); // 경기장 비율(210:136 ≈ 1.54:1) 그대로 — 좁은 세로 비율에 맞춰 작게
   ctx.save();
-  rrect(mx-5,my-4,mw+10,mh+8,7); ctx.fillStyle='rgba(8,20,13,0.8)'; ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=1; ctx.stroke();
+  rrect(mx-5,my-4,mw+10,mh+8,8); ctx.fillStyle='rgba(6,18,11,0.88)'; ctx.fill(); // 묶음12 미니맵
+  ctx.strokeStyle='rgba(255,212,94,0.55)'; ctx.lineWidth=1.2; ctx.stroke();
+  ctx.fillStyle='rgba(29,107,52,0.55)'; ctx.fillRect(mx,my,mw,mh);
   ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.strokeRect(mx+0.5,my+0.5,mw-1,mh-1);
   ctx.beginPath(); ctx.moveTo(mx+mw/2,my); ctx.lineTo(mx+mw/2,my+mh); ctx.stroke();
   const l=clamp((camX-vW/2)/FW,0,1), r=clamp((camX+vW/2)/FW,0,1);
@@ -3453,11 +3454,11 @@ function drawMini(w){
   if(r-l<0.999||vb-vt<0.999){ ctx.strokeStyle='rgba(255,212,94,0.85)'; ctx.strokeRect(mx+l*mw+0.5,my+vt*mh+0.5,Math.max(1,(r-l)*mw-1),Math.max(1,(vb-vt)*mh-1)); }
   for(const p of onField()){
     ctx.beginPath(); ctx.arc(mx+clamp(p.x/FW,0,1)*mw, my+clamp(p.y/FH,0,1)*mh, 1.5, 0, 7);
-    ctx.fillStyle=p.team==='B'?'#5dbcff':'#ff8080'; ctx.fill();
+    ctx.fillStyle=p.team==='B'?'#5dbcff':'#ff8080'; ctx.fill(); ctx.strokeStyle='rgba(0,0,0,0.55)'; ctx.lineWidth=0.6; ctx.stroke();
   }
   const b=G.ball;
   ctx.beginPath(); ctx.arc(mx+clamp(b.x/FW,0,1)*mw, my+clamp(b.y/FH,0,1)*mh, 2.3, 0, 7);
-  ctx.fillStyle='#fff'; ctx.fill();
+  ctx.fillStyle='#ffd45e'; ctx.fill(); ctx.strokeStyle='#000'; ctx.lineWidth=0.8; ctx.stroke();
   ctx.restore();
 }
 function drawGoal(side){
