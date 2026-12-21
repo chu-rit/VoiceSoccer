@@ -3628,8 +3628,9 @@ function render(){
     const stR=stFrac(p);
     ctx.fillStyle='rgba(255,255,255,0.16)'; ctx.fillRect(bx,by,maxW,barH);                       // remaining recoverable range up to maxSt
     if(maxW<bw){ ctx.fillStyle='rgba(245,91,91,0.55)'; ctx.fillRect(bx+maxW,by,bw-maxW,barH); } // worn-down max stamina zone
-    ctx.fillStyle=stR>0.5?'#5ef28c':stR>0.25?'#ffd45e':'#ff5555';
+    ctx.fillStyle=stR>0.5?'#5ef28c':stR>0.25?'#ffd45e':(Math.sin(absT*8)>0?'#ff5555':'#ff2222');
     ctx.fillRect(bx,by,stW,barH);
+    ctx.fillStyle='rgba(0,0,0,0.35)'; for(let sx=bx+Math.round(5*s);sx<bx+stW;sx+=Math.round(6*s)) ctx.fillRect(sx,by,Math.max(1,Math.round(s)),barH); // 체력 칸 구분
     if(maxW<bw){
       const tickW=Math.max(1,Math.round(1*s));
       ctx.fillStyle='rgba(255,255,255,0.95)';
