@@ -1080,6 +1080,29 @@
   #tModal .t-setdiff .diffbtn.on{ box-shadow: inset 0 0 0 2px #f0ffd8, inset 0 2px 0 rgba(255,255,255,.6), inset 0 -3px 0 rgba(13,77,22,.6) !important; }
   /* ── Neo둥근모 적용 보정: 자폭이 넓은 도트 폰트에서 토스트 문구가 잘리지 않게 줄바꿈 허용 ── */
   #toast{height:auto !important; line-height:1.25; white-space:normal; overflow:visible; text-overflow:clip; word-break:keep-all; overflow-wrap:break-word;}
+  /* ── 퀵바 + 서랍형 지휘부 (버튼 영역 최소화) ── */
+  #side{transform:translateX(108%); transition:transform .22s ease;}
+  html.drawer #side{transform:none;}
+  #quickbar{position:absolute; left:50%; bottom:calc(8px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:26; display:flex; gap:10px;}
+  .qbtn{min-width:clamp(54px,calc(var(--appH,390px)*.14),86px); padding:7px 10px 5px; border-radius:14px; border:1.5px solid rgba(212,175,55,.6);
+    background:linear-gradient(180deg,rgba(46,84,58,.5),rgba(9,28,19,.58));
+    color:var(--ink); font-family:inherit; font-size:clamp(15px,calc(var(--appH,390px)*.038),24px); line-height:1.1; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:1px;
+    text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.7);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 10px rgba(0,0,0,.4);
+    -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);}
+  .qbtn b{font-size:clamp(9px,calc(var(--appH,390px)*.023),13px); font-weight:800; color:#ffd45e;}
+  .qbtn.live{border-color:#ffd45e; box-shadow:0 0 12px rgba(255,212,94,.55),inset 0 1px 0 rgba(255,255,255,.2);}
+  .qbtn:active{transform:translateY(1px);}
+  #floatright{position:absolute; right:calc(8px + env(safe-area-inset-right,0px)); bottom:calc(8px + env(safe-area-inset-bottom,0px)); z-index:26; display:flex; gap:8px; align-items:flex-end;}
+  #btnDrawer{width:clamp(38px,calc(var(--appH,390px)*.1),54px); height:clamp(38px,calc(var(--appH,390px)*.1),54px); border-radius:12px;
+    border:1.5px solid rgba(212,175,55,.6); background:rgba(10,26,17,.5); color:#fff;
+    font-size:clamp(15px,calc(var(--appH,390px)*.04),22px); cursor:pointer;
+    -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);}
+  html.drawer #btnDrawer{border-color:#ffd45e; box-shadow:0 0 10px rgba(255,212,94,.5);}
+  #toast{position:absolute; left:50%; bottom:calc(64px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:26;
+    max-width:min(86vw,560px); text-align:center; pointer-events:none;}
+  #microw{padding-top:0; margin-top:0;}
 </style>
 </head>
 <body>
@@ -1172,17 +1195,25 @@
     <span class="tac" id="tacOwn">볼유직 관대</span>
   </div>
   <div id="cmdzone" data-stage="1" data-list="">
-    <div id="toast" role="status" aria-live="polite">주어를 고르세요 — 🌐 전체 · 포지션 · 선수</div>
     <div id="stagehead">
       <button class="tbtn hidden" id="btnBack" type="button">← 주어</button>
       <span id="stageTitle">👤 주어 선택</span>
       <span id="cdTag"></span>
     </div>
     <div id="stagebody"></div>
+  </div>
+  </div>
+  <div id="toast" role="status" aria-live="polite">📋 지휘부를 열거나 하단 버튼으로 바로 지휘</div>
+  <div id="quickbar">
+    <button class="qbtn" id="qbDef" type="button">🛡<b>수비</b></button>
+    <button class="qbtn" id="qbAtk" type="button">⚔<b>공격</b></button>
+    <button class="qbtn" id="qbPraise" type="button">👍<b>칭찬</b></button>
+  </div>
+  <div id="floatright">
+    <button id="btnDrawer" type="button" aria-label="지휘부 열기/닫기" title="지휘부 열기/닫기">📋</button>
     <div id="microw">
       <button id="btnMic" type="button" aria-pressed="false" aria-label="음성 지휘 켜기/끄기" title="눌러서 음성 지휘 시작">🎤 말하기</button>
     </div>
-  </div>
   </div>
   </div>
  </div>
@@ -3496,6 +3527,9 @@ function renderCooldown(){
   el.classList.toggle('on',G.cooldown>0);
   renderLiveStates();
   if(uiStage===1) renderSubjectStatus();
+  const qd=$('qbDef'),qa=$('qbAtk');
+  if(qd) qd.classList.toggle('live',!!G.tactic.delay);
+  if(qa){ const ps=blue.filter(p=>p.on&&p.role!=='GK'); qa.classList.toggle('live',ps.length>0&&ps.every(p=>p.boxMode)); }
 }
 function runCommand(raw){
   parseAndRun(normalizeVoiceText(raw));
@@ -4989,6 +5023,11 @@ onTap($('stagebody'),e=>{
 onTap($('btnBack'),backStep);
 // 마이크 무전기
 onTap($('btnMic'),startMic);
+// 퀵바: 팀 전체 공수 버프 원탭 + 지휘부 서랍 토글
+onTap($('qbDef'),()=>toast(runCommand('지연 수비')));
+onTap($('qbAtk'),()=>toast(runCommand('전체 박스 침투')));
+onTap($('qbPraise'),()=>toast(runCommand('전체 잘했어')));
+onTap($('btnDrawer'),()=>document.documentElement.classList.toggle('drawer'));
 onTap($('btnKick'),()=>{
   tryLockLandscape(); // 사용자 제스처 안에서 네이티브 가로 잠금 재시도
   const ov=$('ovReady'); ov.classList.add('leaving'); setTimeout(()=>ov.classList.add('hidden'),360);
