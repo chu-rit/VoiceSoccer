@@ -4806,14 +4806,25 @@ function render(){
     const buffed=buffActive(p);
     ctx.imageSmoothingEnabled=false; // 도트 스프라이트 확대 시에도 각진 픽셀 유지
     const sliding=p.slideT>0||p.downT>0;
-    if(sliding){ // 슬라이딩·쓰러진 동안 스프라이트를 진행 방향으로 기울여 눕힘
+    if(sliding){ // 슬라이딩·쓰러진 동안: 몸을 지면에 수평으로 눕히고 스키드 자국
       ctx.save();
-      const cxp=sx+dw/2, cyp=dy+dh;
-      ctx.translate(cxp,cyp);
-      ctx.rotate(((p.slideT>0?p.sdx:p.vx)>=0?1:-1)*(p.downT>0?1.35:1.0));
-      ctx.translate(-cxp,-cyp);
-    }
-    if(buffed){
+      const dirn=((p.slideT>0?p.sdx:p.vx)>=0?1:-1);
+      const cxp=sx+dw/2;
+      if(p.slideT>0){ // 돌진 중 뒤로 스키드 스트릭
+        ctx.strokeStyle='rgba(255,255,255,0.28)'; ctx.lineWidth=Math.max(1,Math.round(1.2*s));
+        for(let li=0;li<3;li++){
+          const lx=cxp-dirn*(10+li*9)*s, ly=groundY-(1.5+li*2.2)*s;
+          ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(lx-dirn*7*s,ly); ctx.stroke();
+        }
+        ctx.fillStyle='rgba(120,200,110,0.5)'; // 풀 흙먼지
+        for(let li=0;li<4;li++){ ctx.fillRect(Math.round(cxp-dirn*(8+li*6+Math.sin(absT*30+li)*2)*s),Math.round(groundY-(1+li%2*2.5)*s),Math.max(1,Math.round(1.6*s)),Math.max(1,Math.round(1.6*s))); }
+      }
+      ctx.translate(cxp, groundY-dw*0.34); // 회전 후 몸통이 지면에 붙게 중심을 낮춤
+      ctx.rotate(dirn*(p.downT>0?1.52:1.35));
+      ctx.translate(-dw/2,-dh/2);
+      ctx.drawImage(spr,0,0,dw,dh);
+      ctx.restore();
+    } else if(buffed){
       const col=buffCol(p);
       ctx.save();
       ctx.shadowColor='rgba('+col.rgb+',0.95)'; ctx.shadowBlur=Math.round(11*s);
@@ -4822,7 +4833,6 @@ function render(){
     } else {
       ctx.drawImage(spr,sx,dy,dw,dh);
     }
-    if(sliding) ctx.restore();
   }
 
   for(const p of onField()){ if(p.enterT&&absT-p.enterT<2.5){const px=fieldToPx(p.x,p.y);const a=1-(absT-p.enterT)/2.5;
