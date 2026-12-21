@@ -2426,7 +2426,7 @@ function supportAI(p,dt){
   // not while the build-up is still deep, not into a covered pass lane, not into traffic, not when gassed (st<35)
   let runSprint=false;
   if(p.boxMode&&bl&&!hold) runSprint=true;   // coach ordered him into the box
-  else if(penetrating&&p.st>=35&&adv>=FW*0.39&&laneBlockers(p,tx,ty,2.6)===0&&openSpaceAt(p,tx,ty)>=10) runSprint=true;
+  else if(penetrating&&p.st>=15&&adv>=FW*0.3) runSprint=true; // 침투 러닝은 기본적으로 전력 — 스태미나 관리는 감독의 몫
   p.supSprint=runSprint;
   moveTo(p,tx,ty,dt,0.88,wantsSprint(p,runSprint||G.ball.passTo===p),runSprint?'run':'support');
 }
@@ -2566,7 +2566,7 @@ function defendAI(p,dt){
       const mtx=m.x+dx/dl*stand, mty=m.y+dy/dl*stand;
       const dMark=Math.hypot(mtx-p.x,mty-p.y);
       const markDanger=Math.abs(ownX-m.x)<DEF_THIRD;
-      moveTo(p, mtx, mty, dt, delayTactic?0.92:1, wantsSprint(p,!delayTactic&&dMark>8&&(markDanger||(bl&&G.tactic.press>0))), 'chase');
+      moveTo(p, mtx, mty, dt, delayTactic?0.92:1, wantsSprint(p,!delayTactic&&dMark>5&&(markDanger||(bl&&G.tactic.press>0))), 'chase');
       if(ctrl===m&&!delayTactic) tackleAttempt(p,m);
       return;
     }
@@ -2667,7 +2667,7 @@ function defendAI(p,dt){
     // off-ball defenders walk inside the block to hold shape; a danger-zone recovery run back into position
     // (or a reachable loose ball) is a sprint — and when an attacker is driving into our half they run back too
     const dTarget=Math.hypot(tx-p.x,ty-p.y);
-    if(oppHasBall&&!delayTactic&&dTarget>9&&(dangerZone||pressTac||(plan.threat&&dTarget>7))){ wantSprint=true; sctx='recovery'; }
+    if(oppHasBall&&!delayTactic&&dTarget>7&&(dangerZone||pressTac||(plan.threat&&dTarget>5))){ wantSprint=true; sctx='recovery'; }
     else if(chaseLoose&&dTarget>4){ wantSprint=true; sctx='chase'; }
   }
   if(oppHasBall&&!delayTactic) tackleAttempt(p,ctrl);
