@@ -4470,10 +4470,23 @@ function sliceFrame(img,nf,i,red,flip){ // 스트립에서 프레임 하나 — 
 }
 function motionSprite(p){ // 우선순위: 슬라이딩(기존 경로) > 킥 > 점프 > 이동(방향별) — 해당 없으면 null
   if(p.slideT>0||p.downT>0) return null;
-  // 실제 이동 방향 그대로 — 지배 축이 뷰를 결정, 옆모습이면 vx 부호가 좌우
-  const ax=Math.abs(p.vx),ay=Math.abs(p.vy);
-  p.vmode=ax>=ay?'side':(p.vy>0?'front':'back');
-  if(p.vx>0.01)p.face=1; else if(p.vx<-0.01)p.face=-1;
+  // 실제 이동 방향 = 실제 변위: 최근 0.45초간 위치 변화가 임계 이상일 때만 방향 갱신 — 의도(속도)가 아니라 몸이 실제로 간 방향
+  if(!p.hist)p.hist=[];
+  p.hist.push({t:absT,x:p.x,y:p.y});
+  while(p.hist.length>2&&p.hist[0].t<absT-0.45)p.hist.shift();
+  if(p.hist.length>2){
+    const h0=p.hist[0], mdx=p.x-h0.x, mdy=p.y-h0.y;
+    if(Math.hypot(mdx,mdy)>1.2){
+      const ax=Math.abs(mdx),ay=Math.abs(mdy);
+      if(!p.vmode)p.vmode=ax>=ay?'side':(mdy>0?'front':'back');
+      if(p.vmode==='side'&&ay>ax*2.0)p.vmode=mdy>0?'front':'back';
+      else if(p.vmode!=='side'&&ax>ay*2.0)p.vmode='side';
+      if(p.vmode==='front'&&mdy<-0.4)p.vmode='back';
+      else if(p.vmode==='back'&&mdy>0.4)p.vmode='front';
+      if(ax>0.8)p.face=mdx>0?1:-1;
+    }
+  }
+  if(!p.vmode)p.vmode='side';
   const flip=(p.face||1)<0;
   const red=p.team==='R', gk=p.role==='GK'?'G':'';
   const grab=(img,nf,fi,fl,tag)=>{
