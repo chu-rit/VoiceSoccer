@@ -77,8 +77,8 @@
     position:absolute; top:var(--topH,30px); right:0; bottom:0; z-index:6;
     width:clamp(220px, 28vw, 250px);
     min-width:0; min-height:0; display:flex; flex-direction:column;
-    background:var(--glass); border-left:1px solid var(--glass-edge); overflow:hidden;
-    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+    background:rgba(7,16,11,.14); border-left:1px solid var(--glass-edge); overflow:hidden;
+    -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
     padding-right:env(safe-area-inset-right,0px);
     padding-bottom:env(safe-area-inset-bottom,0px);
     pointer-events:none; /* 빈 여백은 경기장 캔버스로 통과 — 버튼만 터치를 받는다 */
@@ -372,7 +372,7 @@
   #tacOwn::before{content:"⚽";}
 
   /* ── 디자인 묶음15: 벤치·난이도 설명 ── */
-  .cbtn.benchbtn{background:linear-gradient(180deg,rgba(22,52,80,.85),rgba(12,32,52,.85));border-color:rgba(99,179,237,.55);}
+  .cbtn.benchbtn{background:linear-gradient(180deg,rgba(22,52,80,.5),rgba(12,32,52,.55));border-color:rgba(99,179,237,.55);}
   .cbtn.benchbtn .l1{font-weight:800;color:#eaf6ff;}
   .cbtn.benchbtn .fresh{color:#7CFC4D;font-weight:800;}
   .diffbtn{position:relative;}
@@ -446,11 +446,12 @@
   }
   .sbtn,.cbtn{
     border-radius:10px; border:1px solid rgba(212,175,55,.45);
-    background:linear-gradient(180deg,rgba(18,40,27,.96),rgba(8,24,16,.96));
+    background:linear-gradient(180deg,rgba(10,26,17,.34),rgba(6,18,11,.34));
+    text-shadow:0 1px 2px rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.7);
   }
   .sbtn.all{
     justify-content:center; gap:8px;
-    background:linear-gradient(180deg,#14524a,#0b3636); border-color:rgba(94,234,212,.55);
+    background:linear-gradient(180deg,rgba(20,82,74,.6),rgba(11,54,54,.6)); border-color:rgba(94,234,212,.55);
   }
   .sbtn.all .sname{font-size:clamp(14px,calc(var(--appH,390px)*.034),21px); color:#e6fff8;}
   .sbtn.all .sdesc{display:none;}
@@ -473,24 +474,24 @@
   #btnMic{
     min-height:clamp(38px,calc(var(--appH,390px)*.07),64px);
     border:1.5px solid rgba(212,175,55,.85); border-radius:12px;
-    background:linear-gradient(180deg,#1a2c1e,#0a1a10); color:#fff;
+    background:linear-gradient(180deg,rgba(26,44,30,.55),rgba(10,26,16,.55)); color:#fff;
     font-size:clamp(14px,calc(var(--appH,390px)*.034),21px); font-weight:800;
     box-shadow:inset 0 1px 0 rgba(255,225,150,.25);
   }
   /* 점수판: 전체 폭 바 → 경기장 위 중앙 플로팅 보드(시안) */
   #topbar{
     top:10px; right:auto;
-    left:calc((100% - var(--sideW,250px)) / 2);
+    left:50%;
     transform:translateX(-50%);
-    width:clamp(330px,50vw,800px);
+    width:clamp(330px,42vw,640px);
     display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
     padding:7px 18px 6px;
-    background:linear-gradient(180deg,rgba(16,38,64,.96),rgba(7,20,38,.96));
+    background:linear-gradient(180deg,rgba(16,38,64,.82),rgba(7,20,38,.85));
     border:1px solid rgba(212,175,55,.6); border-radius:12px;
     box-shadow:0 8px 24px rgba(0,0,0,.5);
     backdrop-filter:none; -webkit-backdrop-filter:none;
   }
-  html.rot #topbar{width:clamp(330px,50vh,800px); padding:7px 18px 6px;}
+  html.rot #topbar{width:clamp(330px,42vh,640px); padding:7px 18px 6px;}
   .teamScore{align-items:center; gap:9px;}
   .tm-blue{justify-content:flex-start;} .tm-red{justify-content:flex-end;}
   .teamScore .nm{font-size:clamp(13px,calc(var(--appH,390px)*.032),21px); font-weight:800; color:#fff; letter-spacing:0;}
@@ -565,30 +566,31 @@
   .diffbtn.on b{color:#0b2a10;}
   /* 지휘부·버튼 광택 질감 */
   #side{background:
-      radial-gradient(120% 34% at 50% 0%,rgba(255,212,94,.14),transparent 60%),
+      radial-gradient(120% 34% at 50% 0%,rgba(255,212,94,.10),transparent 60%),
       repeating-linear-gradient(0deg,rgba(255,255,255,.016) 0 2px,transparent 2px 4px),
-      linear-gradient(180deg,#0d2c1a 0%,#071c10 52%,#04120a 100%);
+      linear-gradient(180deg,rgba(13,44,26,.42) 0%,rgba(7,28,16,.42) 52%,rgba(4,18,10,.46) 100%);
     border:2px solid rgba(212,175,55,.85);
-    box-shadow:0 14px 38px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,235,170,.35),inset 0 0 42px rgba(0,0,0,.45);}
+    box-shadow:0 14px 38px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,235,170,.35),inset 0 0 42px rgba(0,0,0,.45);
+    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);}
   .tac,.sbtn,.cbtn,.tbtn{
-    background:linear-gradient(180deg,rgba(46,84,58,.96),rgba(18,44,30,.96) 55%,rgba(9,28,19,.98));
+    background:linear-gradient(180deg,rgba(46,84,58,.46),rgba(18,44,30,.46) 55%,rgba(9,28,19,.5));
     border:1px solid rgba(212,175,55,.55);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 0 rgba(0,0,0,.35),0 3px 7px rgba(0,0,0,.35);}
-  .sbtn.all{background:linear-gradient(180deg,#1e7a6e,#0e4a4a 60%,#083636); border-color:rgba(94,234,212,.75);
+  .sbtn.all{background:linear-gradient(180deg,rgba(30,122,110,.55),rgba(14,74,74,.55) 60%,rgba(8,54,54,.6)); border-color:rgba(94,234,212,.75);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.35),0 0 14px rgba(45,212,191,.3);}
-  .sbtn.grp{background:linear-gradient(180deg,rgba(52,72,44,.96),rgba(24,44,28,.97) 60%,rgba(12,30,20,.98));}
+  .sbtn.grp{background:linear-gradient(180deg,rgba(52,72,44,.46),rgba(24,44,28,.48) 60%,rgba(12,30,20,.5));}
   .sbtn .srole{box-shadow:inset 0 1px 0 rgba(255,255,255,.4);}
   .sbtn .stbar{box-shadow:inset 0 1px 2px rgba(0,0,0,.8);}
   .sbtn .stbar b{box-shadow:0 0 6px rgba(94,242,140,.7);}
-  .cbtn.act{background:linear-gradient(180deg,rgba(62,110,44,.96),rgba(30,66,26,.97) 60%,rgba(16,42,18,.98));}
-  .cbtn.sub{background:linear-gradient(180deg,rgba(34,72,110,.96),rgba(16,42,72,.97) 60%,rgba(9,28,50,.98));}
-  .cbtn.oppbtn{background:linear-gradient(180deg,rgba(96,36,36,.96),rgba(56,20,22,.97) 60%,rgba(36,12,16,.98));}
-  #stagehead{background:linear-gradient(180deg,rgba(38,62,46,.96),rgba(14,32,22,.97));
+  .cbtn.act{background:linear-gradient(180deg,rgba(62,110,44,.48),rgba(30,66,26,.5) 60%,rgba(16,42,18,.52));}
+  .cbtn.sub{background:linear-gradient(180deg,rgba(34,72,110,.5),rgba(16,42,72,.52) 60%,rgba(9,28,50,.55));}
+  .cbtn.oppbtn{background:linear-gradient(180deg,rgba(96,36,36,.5),rgba(56,20,22,.52) 60%,rgba(36,12,16,.55));}
+  #stagehead{background:linear-gradient(180deg,rgba(38,62,46,.5),rgba(14,32,22,.55));
     box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 7px rgba(0,0,0,.35);}
-  #btnMic{background:linear-gradient(180deg,#2c4428,#14281a 58%,#0a1a10);
+  #btnMic{background:linear-gradient(180deg,rgba(44,68,40,.6),rgba(20,40,26,.62) 58%,rgba(10,26,16,.65));
     border:2px solid rgba(212,175,55,.9);
     box-shadow:inset 0 1px 0 rgba(255,235,170,.45),inset 0 -4px 0 rgba(0,0,0,.4),0 5px 0 rgba(0,0,0,.45),0 0 16px rgba(255,212,94,.22);}
-  #topbar{background:linear-gradient(180deg,rgba(26,56,94,.97),rgba(10,28,52,.97) 58%,rgba(6,18,36,.98));
+  #topbar{background:linear-gradient(180deg,rgba(26,56,94,.78),rgba(10,28,52,.78) 58%,rgba(6,18,36,.82));
     border:1.5px solid rgba(212,175,55,.75);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 28px rgba(0,0,0,.55);}
   .shield{filter:drop-shadow(0 2px 3px rgba(0,0,0,.6)) drop-shadow(0 0 6px rgba(255,255,255,.18));}
@@ -614,13 +616,13 @@
   #stagebody{scrollbar-width:none;}
   #stagebody::-webkit-scrollbar{display:none;}
   .sbtn.benchinfo{grid-column:span 4; align-items:center; text-align:center; justify-content:center; gap:3px;
-    background:linear-gradient(180deg,rgba(34,72,110,.96),rgba(16,42,72,.97) 60%,rgba(9,28,50,.98));
+    background:linear-gradient(180deg,rgba(34,72,110,.5),rgba(16,42,72,.52) 60%,rgba(9,28,50,.55));
     border-color:rgba(99,179,237,.55);}
   .sbtn.benchinfo .bttl{font-size:clamp(11px,calc(var(--appH,390px)*.027),16px); font-weight:800; color:#ffd45e; white-space:nowrap;}
   .sbtn.benchinfo .bnames{max-width:100%; font-size:clamp(8.5px,calc(var(--appH,390px)*.02),12px); font-weight:700; color:#cfe8ff;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .cbtn.fillinfo{flex-direction:column; gap:1px; color:#cfe8ff; border-style:dashed; border-color:rgba(150,200,170,.4);
-    background:linear-gradient(180deg,rgba(24,44,33,.85),rgba(10,26,17,.9));}
+    background:linear-gradient(180deg,rgba(24,44,33,.45),rgba(10,26,17,.5));}
   html.compactH #tacticbar{padding-left:6px; padding-right:6px;}
   html.compactH #cmdzone{padding-left:6px; padding-right:6px;}
 
@@ -1316,18 +1318,31 @@ function syncDiffUI(){
 /* ================= formation ================= */
 // x is measured from the left goal line: blue defends x=0, attacks towards x=FW=210 (105m); red defends x=FW
 // 11v11 4-4-2: GK 1 · DF 4 · MF 4 · FW 2. y slots run from the left/top touchline (low y) to the right/bottom (FH=136, 68m).
-const FORM_Y={GK:[68], DF:[30,57,79,106], MF:[25,56,80,111], FW:[57,79]};
+// 인원수별 라인 배치: 4-4-2 기본값은 기존과 동일, 포메이션 변경으로 인원이 달라지면 해당 수의 분산 배치 사용
+const FORM_Y={
+  GK:[68],
+  DF:{3:[28,57,88], 4:[30,57,79,106], 5:[22,44,62,80,100]},
+  MF:{3:[30,62,95], 4:[25,56,80,111], 5:[20,42,60,80,100]},
+  FW:{1:[62], 2:[57,79], 3:[38,65,92]}
+};
+function formY(role,cnt){
+  const t=FORM_Y[role];
+  if(Array.isArray(t))return t;
+  return t[cnt]||t[5]||t[4]||t[3]||t[2]||t[1];
+}
 const LINE_X={GK:9, DF:55, MF:98, FW:134};
 function baseSlot(p){
   const bl=p.team==='B';
   const xs=LINE_X[p.role]!=null?LINE_X[p.role]:55;
-  const ys=FORM_Y[p.role]||[FH/2];
+  const cnt=(p.team==='B'?blue:red).filter(q=>q.on&&q.role===p.role).length;
+  const ys=formY(p.role,cnt)||[FH/2];
   let y=ys[clamp(p.slotI||0,0,ys.length-1)];
   if(p.role==='GK') y=FH/2;
   return bl?{x:xs,y}:{x:FW-xs,y:FH-y};
 }
 function slotYSign(p){ // -1: left/top side of the formation · +1: right/bottom side
-  const ys=FORM_Y[p.role]||[FH/2];
+  const cnt=(p.team==='B'?blue:red).filter(q=>q.on&&q.role===p.role).length;
+  const ys=formY(p.role,cnt)||[FH/2];
   const y=p.role==='GK'?FH/2:ys[clamp(p.slotI||0,0,ys.length-1)];
   return y<FH/2?-1:1;
 }
@@ -2999,6 +3014,17 @@ for(const p of blue){
   if(p.name.length>=3){NAME_ALIAS[p.name.slice(0,2)]=p.num; NAME_ALIAS[p.name.slice(1)]=p.num;}
 }
 const POS_ROLE_NAME={DF:'수비수',MF:'미드필더',FW:'공격수'};
+function applyFormation(df,mf,fw){
+  if(df+mf+fw!==10)return;
+  // 번호 순으로 라인 배정: 낮은 번호부터 DF → MF → FW (GK 1번 제외, 출장 중인 필드 플레이어 10명)
+  const line=blue.filter(p=>p.on&&p.role!=='GK').sort((a,b)=>a.num-b.num);
+  if(line.length!==10){ toast('출장 중인 필드 플레이어가 10명이 아니에요'); return; }
+  line.forEach((p,i)=>{ p.role=i<df?'DF':i<df+mf?'MF':'FW'; });
+  assignSlots(blue);
+  for(const p of line) say(p,'',0);
+  toast(`📐 포메이션 ${df}-${mf}-${fw} — ${POS_ROLE_NAME.DF} ${df} · ${POS_ROLE_NAME.MF} ${mf} · ${POS_ROLE_NAME.FW} ${fw}`);
+  sfx('confirm');
+}
 function changeRole(p,role){
   if(!p||!p.on){ toast('출장 중인 선수만 포지션을 바꿀 수 있어요'); return; }
   if(p.role===role){ toast(`${p.num}번 ${p.name} 이미 ${POS_ROLE_NAME[role]}예요`); return; }
@@ -3015,6 +3041,12 @@ function parseAndRun(raw){
   const outM=t.match(/([\d]{1,2}번|[가-힣]{2,3})\s*나가/);
   const inM=t.match(/([\d]{1,2}번|[가-힣]{2,3})\s*들어/);
   if(outM&&inM){ doSub(outM[1],inM[1]); return; }
+  // 포메이션 변경: "포메이션 4-3-3", "433으로 가자" — 3개 숫자 합 10 검증
+  const fmM=t.match(/([2-5])\s*[-–—]?\s*([2-5])\s*[-–—]?\s*([1-3])(?!\d)/);
+  if(fmM&&+fmM[1]+(+fmM[2])+(+fmM[3])===10&&(/포메이션|포메|진형/.test(t)||/으로|로/.test(t))){
+    applyFormation(+fmM[1],+fmM[2],+fmM[3]);
+    return;
+  }
   // 포지션 변경: "9번 공격수로", "태양이 미드로 전환" — 역할 키워드 + '로'
   const posM=t.match(/(공격수|스트라이커|미드필더|미드|수비수)\s*로/);
   if(posM){
@@ -3419,6 +3451,9 @@ function renderStage(){
   }
   html+='<button class="cbtn act" type="button" data-cmd="잘했어" data-kind="teamact">👍전체 칭찬</button>';
   html+='<button class="cbtn act" type="button" data-cmd="제대로 해" data-kind="teamact">💢전체 질책</button>';
+  for(const f of ['4-4-2','4-3-3','3-5-2','5-3-2','3-4-3','4-5-1']){
+    html+='<button class="cbtn tac" type="button" data-cmd="포메이션 '+f+'" data-kind="tactic">📐'+f+'</button>';
+  }
   html+='</div>';
   body.innerHTML=html;
   liveBtns=[...body.querySelectorAll('.cbtn[data-tac],.cbtn[data-box]')];
@@ -4097,8 +4132,8 @@ function tryLockLandscape(){
 }
 function computeView(){
   const w=cv.width/dpr, h=cv.height/dpr;
-  const pw=Math.max(220,w-sideW-24); // 패널을 뺀 경기장 영역 폭
-  viewOffX=-sideW/2;
+  const pw=w; // 풀블리드: 경기장은 화면 전체 폭에 깔고 지휘부는 반투명 오버레이로 위에 뜬다
+  viewOffX=0;
   // 실제 비율 경기장(210×136)이 화면에 보이는 배율: 세로는 FH의 1.4~2.1배(1.4*h/FH), 가로는 FW의 약 1.5배(1.5*w/FW)가 보이도록 줌아웃한다.
   // 두 조건 중 큰 배율을 써서 어떤 가로 비율에서도 화면이 경기장보다 좁아 공 추적 카메라가 움직인다.
   // 시안처럼 경기장 전체가 패널 왼쪽 영역에 들어오게 핏 + 살짝 줌(공 추적 여지)
@@ -4413,7 +4448,7 @@ function buildBg(){
 function rrect(x,y,w2,h2,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w2,y,x+w2,y+h2,r);ctx.arcTo(x+w2,y+h2,x,y+h2,r);ctx.arcTo(x,y+h2,x,y,r);ctx.arcTo(x,y,x+w2,y,r);ctx.closePath();}
 function drawMini(w){
   const pw2=Math.max(220,w-sideW-24);
-  const mw=Math.round(pw2*0.82), mh=13, mx=Math.round((w-sideW-mw)/2), my=Math.round(topH+22); // 시안: 점수판 아래 와이드 얇은 바
+  const mw=Math.round(pw2*0.82), mh=13, mx=Math.round((w-mw)/2), my=Math.round(topH+22); // 시안: 점수판 아래 와이드 얇은 바
   ctx.save();
   rrect(mx-5,my-4,mw+10,mh+8,8); ctx.fillStyle='rgba(6,18,11,0.88)'; ctx.fill(); // 묶음12 미니맵
   ctx.strokeStyle='rgba(255,212,94,0.55)'; ctx.lineWidth=1.2; ctx.stroke();
