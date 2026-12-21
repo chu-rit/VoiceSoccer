@@ -226,6 +226,23 @@
   #soGrid{display:flex; gap:18px; font-size:20px; min-height:32px; align-items:center;}
   .soCol{display:flex; gap:6px;}
   .soDot{width:24px;height:24px;border-radius:50%;border:1px solid var(--board-edge);display:flex;align-items:center;justify-content:center;font-size:12px;background:#12201933;}
+
+  /* ── 타이틀 화면 (ovReady) ── */
+  #ovReady{background:radial-gradient(120% 90% at 50% 0%,#123524 0%,#0a1f14 45%,#050d08 100%);}
+  #ovReady .title-logo{font-family:'Black Han Sans','Pretendard',sans-serif;font-size:clamp(44px,calc(var(--appH,390px)*.16),84px);line-height:1.05;margin:0;letter-spacing:2px;color:#fff;text-shadow:0 3px 0 #14532d,0 6px 18px rgba(0,0,0,.55);}
+  #ovReady .title-logo .hl{color:#7CFC4D;}
+  #ovReady .title-sub{color:var(--gold);font-weight:800;letter-spacing:4px;font-size:clamp(10px,calc(var(--appH,390px)*.03),14px);margin:0;}
+  #ovReady .title-how{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:640px;}
+  #ovReady .title-how span{border:1px solid rgba(150,200,170,.35);background:rgba(10,26,17,.72);border-radius:999px;padding:4px 10px;font-size:clamp(10px,calc(var(--appH,390px)*.028),13px);color:var(--ink);}
+  #ovReady #btnKick{background:linear-gradient(180deg,#8dff57,#4caf2e);color:#0b2a10;font-size:clamp(20px,calc(var(--appH,390px)*.06),30px);padding:clamp(10px,calc(var(--appH,390px)*.03),16px) 54px;border-radius:16px;box-shadow:0 6px 0 #2e6b1c,0 12px 24px rgba(0,0,0,.45);}
+  #ovReady #btnKick:active{transform:translateY(3px);box-shadow:0 3px 0 #2e6b1c;}
+
+  /* ── 본게임 시안 톤: 금색 강조 지휘부 ── */
+  #side{background:rgba(6,18,11,.78);border-left:1px solid rgba(255,212,94,.35);}
+  .sbtn,.cbtn{border-color:rgba(255,212,94,.22);}
+  .sbtn:active,.cbtn:active{border-color:var(--gold);}
+  #btnMic{border-color:rgba(255,212,94,.65);background:rgba(40,32,8,.85);}
+  #topbar{background:rgba(5,14,9,.78);border-bottom:1px solid rgba(255,212,94,.3);}
 </style>
 </head>
 <body>
@@ -239,13 +256,10 @@
   <div id="wrap">
     <canvas id="cv"></canvas>
     <div class="overlay" id="ovReady">
-      <p class="ov-title">보이스 감독</p>
-      <p class="ov-sub">11대11 (4-4-2) · 전반 90초 + 후반 90초
-주어 선택 → 명령 버튼 자동 전환 (지목 6초 버프 · 콜 쿨타임 6초)
-전체 = 팀 전술 · 수비수·미드·공격수 = 라인 전체 지시
-선수 = 개별 지시 · 대인마크 · 교체
-우리 선수 탭 후 상대 탭 = 바로 대인마크
-🎤 말하기 — "9번 패스해" · "공격수 슛 때려" · "전방 압박"</p>
+      <p class="title-sub">🎤 VOICE SOCCER</p>
+      <p class="title-logo">보이스 <span class="hl">감독</span></p>
+      <p class="ov-sub">11대11 (4-4-2) · 전반 90초 + 후반 90초 · 목소리로 지휘하는 축구</p>
+      <div class="title-how"><span>👤 주어 선택 → 명령</span><span>✨ 지목 6초 버프</span><span>⏳ 콜 쿨타임 6초</span><span>🎤 "9번 패스해"</span><span>🎯 우리 선수 탭 후 상대 탭 = 대인마크</span></div>
       <div class="diffpick" role="group" aria-label="상대 난이도">
         <div class="diffhdr">상대 난이도 (상대 선수 4개 스탯 보정)</div>
         <div class="diffrow">
@@ -256,7 +270,7 @@
           <button class="diffbtn" type="button" data-diff="9" aria-pressed="false">최상<b>+9</b></button>
         </div>
       </div>
-      <button class="bigbtn" id="btnKick">킥오프</button>
+      <button class="bigbtn" id="btnKick">▶ 경기 시작</button>
     </div>
     <div class="overlay hidden" id="ovHalf">
       <p class="ov-title" id="halfTitle">하프타임</p>
