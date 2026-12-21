@@ -1351,6 +1351,8 @@ function targetPos(p){
   const follow = p.role==='GK'?4 : p.role==='DF'?16 : p.role==='MF'?26 : 30;
   y += (ball.y-FH/2)*0.35*(p.role==='GK'?0:1);
   x += (ball.x-FW/2)*(follow/30);
+  // 공격수는 볼을 따라 자기 진영까지 내려오지 않는다 — 하프라인 부근에 남아 역습 출발점 유지
+  if(p.role==='FW') x=bl?Math.max(x,FW/2-8):Math.min(x,FW/2+8);
   if(bl && p.role!=='GK'){ x += G.tactic.line*11; }
   const w=G.tactic.width;
   if(bl && p.role!=='GK'){ y = FH/2 + (y-FH/2)*(1+w*0.35); }
@@ -1655,10 +1657,12 @@ function doPass(p,mate,opts){
   if(!useLob) b.z=Math.min(b.z,0.02);
   b.lastTouch=p; b.passTo=mate; b.shot=false; b.shooter=null; b.gkMissed=null; b.barCd=0; b.stillT=0;
   p.kickLock=0.42; p.touchCd=0.3; p.kickAnim=0.14;
+  sfx('kickSoft');
   if(p.per==='독불장군')say(p,pick(['가라죠','받아요']));
   else if(p.per==='모범생'&&Math.random()<0.4)say(p,'패스!');
 }
 function kickGroundToPoint(p,tx,ty,errMul){
+  sfx('kickSoft');
   const b=G.ball;
   const d=Math.hypot(tx-b.x,ty-b.y)||1;
   const errAng=(1-clamp(acc(p,1),0.3,1.05))*0.22*(errMul==null?1:errMul);
@@ -1670,6 +1674,7 @@ function kickGroundToPoint(p,tx,ty,errMul){
   p.kickLock=0.42; p.touchCd=0.3; p.kickAnim=0.14;
 }
 function lobPassTo(tx,ty,p,forceVz){
+  sfx('kickSoft');
   const b=G.ball;
   const d=Math.hypot(tx-b.x,ty-b.y)||1;
   const vz=forceVz||Math.sqrt(2*G_BALL*clamp(3.4+d*0.035,3.6,6.2));
@@ -1682,6 +1687,7 @@ function lobPassTo(tx,ty,p,forceVz){
   p.kickLock=0.42; p.touchCd=0.3; p.kickAnim=0.14;
 }
 function doShoot(p,style){
+  sfx('kickHard');
   const bl=p.team==='B', gx=bl?FW:0;
   const b=G.ball;
   if(p.team==='B')G.stats.shotsB++;else G.stats.shotsR++;
@@ -1750,6 +1756,7 @@ function doCross(p,mate){
   say(p,'크로스!',1.4);
 }
 function doHeader(p){
+  sfx('header');
   const b=G.ball, bl=p.team==='B';
   const gx=bl?FW:0;
   const distGoal=Math.hypot(gx-p.x, FH/2-p.y);
@@ -1817,6 +1824,7 @@ function setupSetPiece(type, team, bx, by, opts){
 function executeSetPiece(sp){
   const b=G.ball, p=sp.taker;
   if(!p){ return; }
+  sfx('whistle');
   const bl=p.team==='B'; const dir=bl?1:-1;
   p.touchCd=0; p.kickLock=0;
   if(sp.type==='kickoff'){
@@ -1885,7 +1893,6 @@ function handleTouchlineOut(){
   const team=lastTeam==='B'?'R':'B';
   const by=b.y<0?3.5:FH-3.5;
   setupSetPiece('kickin', team, clamp(b.x,3,FW-3), by, {t:0.5, banner:'킥인'});
-  beep(300,0.05);
 }
 function handleGoalLineOut(){
   const b=G.ball;
@@ -1906,7 +1913,7 @@ function foul(p,victim){
   const b=G.ball;
   say(p,'미안…',1.5);
   setupSetPiece('freekick', victim.team, clamp(b.x,2,FW-2), clamp(b.y,2,FH-2), {t:0.55, banner:'파울! 프리킥'});
-  beep(150,0.1);
+  sfx('whistleFoul');
 }
 let confetti=[];
 function spawnConfetti(team){const cols=team==='B'?['#7CFC4D','#3fa9f5','#ffe27a','#ffffff']:['#f55b5b','#ffe27a','#ffffff','#ffb35e'];for(let i=0;i<90;i++)confetti.push({x:Math.random(),y:-0.05-Math.random()*0.3,vx:(Math.random()-0.5)*0.08,vy:0.25+Math.random()*0.35,r:Math.random()*Math.PI,vr:(Math.random()-0.5)*8,c:cols[i%cols.length],t0:absT});}
@@ -1919,7 +1926,7 @@ function goal(team){
   const b=G.ball; b.shot=false; b.passTo=null;
   G.goalNet={team, t:1.15};
   spawnConfetti(team); G.freeze=1.25; G.banner='GOAL!'; G.bannerT=1.25; G.bannerDur=1.25;
-  initAudio();beep(988,0.15);beep(1319,0.3,0.15);
+  sfx(team==='B'?'goalBlue':'goalRed');
   if(G.phase==='golden'){ G.goalNet=null; finishMatch(); }
 }
 
@@ -1963,7 +1970,7 @@ function stepBallOnce(h){
   // ---- grass collision (z<=0): restitution bounce, then rolling friction
   if(b.z<=0){
     b.z=0;
-    if(b.vz<-1.4){ b.vz=-b.vz*REST_GROUND; b.vx*=0.88; b.vy*=0.88; if(b.vz<1.0)b.vz=0; }
+    if(b.vz<-1.4){ if(absT-lastBounceSfx>0.12){ lastBounceSfx=absT; sfx('bounce'); } b.vz=-b.vz*REST_GROUND; b.vx*=0.88; b.vy*=0.88; if(b.vz<1.0)b.vz=0; }
     else b.vz=0;
   }
   if(b.barCd>0) b.barCd-=h;
@@ -1980,7 +1987,7 @@ function stepBallOnce(h){
         if(vn<0){
           b.vx-=(1+0.68)*vn*nx; b.vy-=(1+0.68)*vn*ny; b.vz*=0.55;
           b.barCd=0.15; b.shot=false; b.passTo=null;
-          banner('골대!',0.8); beep(180,0.05);
+          banner('골대!',0.8); sfx('post');
         }
       }
     }
@@ -1999,7 +2006,7 @@ function stepBallOnce(h){
         if(into) b.vx=-b.vx*0.5;
         b.vz=Math.max(0,-b.vz*0.4+1.0);
         b.vy*=0.8; b.barCd=0.25; b.shot=false; b.passTo=null;
-        banner('크로스바!',0.9); beep(210,0.06);
+        banner('크로스바!',0.9); sfx('post');
         continue;
       }
       if(crossing && b.y>GOAL_Y1 && b.y<GOAL_Y2 && (b.z+2*R_BALL)<H_GOAL){
@@ -2033,12 +2040,12 @@ function ballVsPlayers(h){
           b.shot=false; b.passTo=null; b.gkMissed=null;
           if(Math.random()<0.62){
             G.gkHold={gk:p,t:0}; b.vx=0; b.vy=0; b.vz=0;
-            say(p,'캐치!',1.6); toast('🧤 선방!'); beep(523,0.1);
+            say(p,'캐치!',1.6); toast('🧤 선방!'); sfx('save');
           } else {
             const side=(b.y<p.y)?-1:1;
             const goalDir=p.team==='B'?-1:1;
             b.vx=goalDir*rnd(6,13); b.vy=side*rnd(13,28); b.vz=rnd(4,8); b.lastTouch=p;
-            say(p,'선방!',1.8); toast('🧤 선방!'); beep(523,0.1);
+            say(p,'선방!',1.8); toast('🧤 선방!'); sfx('save');
           }
           return;
         } else { b.gkMissed=p; continue; }
@@ -2280,7 +2287,7 @@ function tackleAttempt(p,c){
       b.lastTouch=p; b.passTo=null; b.shot=false; b.gkMissed=null; b.stillT=0;
       c.kickLock=0.42; c.touchCd=0.32;
       say(p,pick(['가지마!','뺏는다!','여기 없다!']));
-      beep(330,0.04);
+      sfx('tackle');
     } else if(Math.random()<0.10&&p.per==='투지형'){ foul(p,c); }
   }
 }
@@ -2565,27 +2572,32 @@ function defendAI(p,dt){
     wantSprint=dToBall<14||dangerZone;
     sctx='chase';
   } else if(isSecondary&&!oppHasBall){
-    tx=ix; ty=iy; eff=0.95;
+    // 루즈볼 이중 추격 방지: 2차는 같은 점이 아니라 공의 골사이드 커버 위치로
+    tx=clamp(ix-atkDir*5,2,FW-2); ty=clamp(iy+(FH/2-iy)*0.3+slotYSign(p)*2.5,2,FH-2); eff=0.95;
     wantSprint=dToBall<14||dangerZone;
     sctx='chase';
   } else {
     // ---- off-ball defenders: compact goal-side block, cutting the dangerous passing lane ----
+    // 역습 아울렛: FW는 수비 상황에서도 하프라인 부근 전방에 남는다 (빠른 역습의 출발점) — 위기 귀환 없음
+    const outlet=p.role==='FW'&&oppHasBall;
     const tp=targetPos(p);
     tx=tp.x; ty=tp.y; eff=0.88;
+    if(outlet){ const floor=bl?FW/2-8:FW/2+8; tx=bl?Math.max(tx,floor):Math.min(tx,floor); } // 아웃렛은 하프라인 뒤로 안 내려감
     const wT=bl?G.tactic.width:0;
-    const compact=wT<0?0.66:wT>0?0.84:0.76;
+    // 압축은 위기 때만 — 평소엔 포메이션 폭을 유지해 뭉침을 막는다
+    const compact=dangerZone?(wT<0?0.66:wT>0?0.84:0.76):(wT<0?0.78:wT>0?1.0:0.9);
     ty=FH/2+(ty-FH/2)*compact+(b.y-FH/2)*0.1;
     // stay on the goal side of the ball (never ahead of it toward the opponent goal) while it is in open play
-    if(ballOwnDist>14){
+    if(ballOwnDist>14&&!outlet){
       const maxAdvX=b.x-atkDir*3;
       tx=bl?Math.min(tx,maxAdvX):Math.max(tx,maxAdvX);
     }
     if(oppHasBall){
-      // drop toward our goal as the ball closes in
-      const drop=clamp((FW*0.3-ballOwnDist)*0.29,0,7);
+      // drop toward our goal as the ball closes in (outlet forward stays up)
+      const drop=outlet?0:clamp((FW*0.3-ballOwnDist)*0.29,0,7);
       tx-=atkDir*drop;
       // sit on the passing lane to the most dangerous open opponent, goal-side of him
-      const markThreat=mostDangerousOpp(p,bl);
+      const markThreat=outlet?null:mostDangerousOpp(p,bl);
       if(markThreat){
         const btvx=markThreat.x-b.x, btvy=markThreat.y-b.y; const btl=Math.hypot(btvx,btvy)||1;
         const step=Math.min(5.5,btl*0.35);
@@ -2883,6 +2895,7 @@ function resetKickoff(team){
 
 /* ================= periods ================= */
 function endPeriod(){
+  sfx('whistleLong');
   if(G.phase==='play'&&G.half===1){ startHalftime(); }
   else if(G.phase==='play'&&G.half===2){
     if(G.scoreB===G.scoreR){ startGolden(); } else finishMatch();
@@ -2915,7 +2928,7 @@ onTap($('btnSecond'),()=>{ if(G.phase==='half')startSecondHalf(); });
 function startGolden(){
   G.phase='golden';G.t=0;
   $('phaseLbl').textContent='골든골 연장 30초';
-  toast('동점! 30초 골든골 — 다음 골이 승부');
+  toast('동점! 30초 골든골 — 다음 골이 승부'); sfx('golden');
   resetKickoff(Math.random()<0.5?'B':'R');
 }
 function startShootout(){
@@ -2933,6 +2946,7 @@ function runSoKick(){
   const scored=Math.random()<(blueTurn?0.72:0.68);
   const col=blueTurn?so.b:so.r;
   col.push(scored);
+  sfx(scored?'soGoal':'soMiss');
   renderSo();
   if(decidedSo()){ finishMatch(); return; }
   setTimeout(runSoKick,900);
@@ -2973,6 +2987,9 @@ function finishMatch(){
     `<span class="statscore">${G.scoreB} : ${G.scoreR}</span>${soLine}<br>우리 점유율 ${endPos}%<div class="statbar"><b style="width:${endPos}%"></b></div>슛 ${G.stats.shotsB}:${G.stats.shotsR}`;
   $('ovEnd').classList.remove('hidden');
   $('phaseLbl').textContent='종료';
+  stopCrowd();
+  sfx('whistleLong');
+  sfx(win.startsWith('승리')?'endWin':'endLose',0.5);
 }
 
 /* ================= command parser ================= */
@@ -2981,12 +2998,33 @@ for(const p of blue){
   NAME_ALIAS[p.name]=p.num;
   if(p.name.length>=3){NAME_ALIAS[p.name.slice(0,2)]=p.num; NAME_ALIAS[p.name.slice(1)]=p.num;}
 }
+const POS_ROLE_NAME={DF:'수비수',MF:'미드필더',FW:'공격수'};
+function changeRole(p,role){
+  if(!p||!p.on){ toast('출장 중인 선수만 포지션을 바꿀 수 있어요'); return; }
+  if(p.role===role){ toast(`${p.num}번 ${p.name} 이미 ${POS_ROLE_NAME[role]}예요`); return; }
+  const from=p.role;
+  p.role=role;
+  assignSlots(blue); // 새 역할 그룹 안에서 슬롯 재배정
+  say(p,POS_ROLE_NAME[role]+'로 갑니다!',2.2);
+  toast(`🔀 포지션 변경: ${p.num}번 ${p.name} ${POS_ROLE_NAME[from]} → ${POS_ROLE_NAME[role]}`);
+  sfx('sub');
+}
 function parseAndRun(raw){
   let t=raw.trim(); if(!t)return;
   t=t.replace(/[.!?]+$/,'');
   const outM=t.match(/([\d]{1,2}번|[가-힣]{2,3})\s*나가/);
   const inM=t.match(/([\d]{1,2}번|[가-힣]{2,3})\s*들어/);
   if(outM&&inM){ doSub(outM[1],inM[1]); return; }
+  // 포지션 변경: "9번 공격수로", "태양이 미드로 전환" — 역할 키워드 + '로'
+  const posM=t.match(/(공격수|스트라이커|미드필더|미드|수비수)\s*로/);
+  if(posM){
+    const numM=t.match(/(\d{1,2})\s*번/);
+    let p=numM?blue.find(q=>q.num===+numM[1]):null;
+    if(!p){ for(const a in NAME_ALIAS){ if(t.includes(a)){ const pl=blue.find(q=>q.num===NAME_ALIAS[a]); if(pl){ p=pl; break; } } } }
+    if(p) changeRole(p, /공격수|스트라이커/.test(posM[1])?'FW':/수비수/.test(posM[1])?'DF':'MF');
+    else toast('누구의 포지션을 바꿀까요? — "9번 공격수로"처럼 말하세요');
+    return;
+  }
   let targets=[], oppTarget=null;
   const oppM=t.match(/상대\s*(\d{1,2})\s*번/);
   if(oppM)oppTarget=+oppM[1];
@@ -3046,6 +3084,7 @@ function parseAndRun(raw){
   if(targeted){
     if(G.cooldown>0){
       toast(`감독 콜 쿨타임 ${Math.ceil(G.cooldown)}초`);
+      sfx('error');
       return;
     }
     // 대상 수 기준 차등 버프: 1명 +10(빨강) / 2~4명 +5(노랑) / 5명 이상(+전체) +2(초록)
@@ -3076,6 +3115,7 @@ function parseAndRun(raw){
       else if(wantMark&&oppTarget) what=`상대 ${oppTarget}번 대인마크`;
       else if(wantDelay) what='수비';
       toast(`✔ ${who} ${what} + 버프(+${bonus})`);
+      sfx(praise?'praise':scold?'scold':'confirm');
     }
   }else if(acted.length===0){
     toast('누구에게? 선수를 탭하거나 "9번 패스해"처럼 말하세요');
@@ -3085,6 +3125,7 @@ function parseAndRun(raw){
     if(!targeted) for(const p of onFieldBlue()) setBuff(p,3,'전술',1);
     if(G.ctrl&&G.ctrl.team==='B') G.ctrl.decideT=99; // 전술 명령도 다음 프레임에 바로 반영
     toast('✔ '+acted.join(' · ')+(targeted?' + 버프':(!targeted?' + 전원 버프(+2)':'')));
+    sfx(praise?'praise':scold?'scold':'confirm');
   }
 }
 function applyTargeted(p,c){
@@ -3144,7 +3185,7 @@ function doSub(outTok,inTok){
     inn.x=sx;inn.y=sy;inn.z=0;inn.vx=0;inn.vy=0;inn.vz=0;inn.maxSt=100;inn.st=100;inn.exhausted=false;inn.sprint=false;inn.buffUntil=0;inn.buffBonus=0;inn.buffTier=0;inn.buffMult=1;
     inn.role=out.role; inn.slotI=out.slotI;
     inn.enterT=absT; say(inn,'들어갑니다!',2.5); say(out,'수고했습니다',2);
-    toast(`교체 완료: ${out.name} → ${inn.name}`);
+    toast(`교체 완료: ${out.name} → ${inn.name}`); sfx('sub');
     if(G.marks[out.num]){delete G.marks[out.num];}
   }else toast('벤치 선수를 넣어주세요');
 }
@@ -3215,7 +3256,7 @@ function openSubList(kind){
   if(touch.team!=='B'||touch.num==null){ toast('우리 선수를 먼저 고르세요'); return; }
   if(kind==='bench'&&!blue.some(p=>!p.on)){ toast('벤치에 들어갈 선수가 없어요'); return; }
   uiList=kind; refreshTouchUI();
-  toast(kind==='opp'?'대인마크할 상대를 고르세요':'넣을 벤치 선수를 고르세요');
+  toast(kind==='opp'?'대인마크할 상대를 고르세요':kind==='pos'?'바꿀 포지션을 고르세요':'넣을 벤치 선수를 고르세요');
 }
 function backStep(){
   if(uiList){ uiList=null; refreshTouchUI(); toast('명령 선택으로'); return; }
@@ -3291,6 +3332,19 @@ function renderStage(){
     body.innerHTML=html;
     return;
   }
+  if(uiList==='pos'&&p){
+    back.textContent='← 명령';
+    head.textContent=subjectLabel()+' → 포지션';
+    let html='<div class="cgrid bench">';
+    for(const role of ['DF','MF','FW']){
+      const cur=p.role===role;
+      const cnt=blue.filter(q=>q.on&&q.role===role).length;
+      html+='<button class="cbtn sub benchbtn" type="button" data-pos="'+role+'"><span class="l1">'+POS_ROLE_NAME[role]+(cur?' · 현재':'')+'</span><span class="l2">'+role+' · 현재 '+cnt+'명</span></button>';
+    }
+    html+='</div>';
+    body.innerHTML=html;
+    return;
+  }
   if(uiList==='bench'&&p){
     back.textContent='← 명령';
     head.textContent=subjectLabel()+' → 교체';
@@ -3320,6 +3374,7 @@ function renderStage(){
     }
     html+='<button class="cbtn sub" type="button" data-action="mark">🎯대인마크</button>';
     html+='<button class="cbtn sub" type="button" data-action="sub">🔄교체</button>';
+    html+='<button class="cbtn sub" type="button" data-action="pos">🔀포지션</button>';
     html+='</div>';
     body.innerHTML=html;
     liveBtns=[...body.querySelectorAll('.cbtn[data-tac],.cbtn[data-box]')];
@@ -3831,7 +3886,7 @@ function voiceRespond(sub, origTx, normTx){
     else line=pick(['네!','듣고 있어요!','감독님!']);
     say(p,line,1.6);
   }
-  initAudio(); beep(880,0.05); beep(1180,0.06,0.06);
+  initAudio(); sfx('confirm');
   const corr=origTx&&normTx&&origTx!==normTx ? '“'+origTx+'” → ' : '';
   toast('🎙 '+corr+voiceSubjectLabel(sub)+' 호명 — 명령을 말하세요');
 }
@@ -3861,7 +3916,7 @@ function stopMic(){
       try{ if(typeof r.stop==='function') r.stop(); }catch(err){}
     }
   }
-  toast('🎙 실시간 지휘 종료');
+  toast('🎙 실시간 지휘 종료'); sfx('micOff');
 }
 function launchRecSession(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -3998,7 +4053,7 @@ function launchRecSession(){
   };
   rec=r;
   setMicUI(true);
-  try{ r.start(); toast('🎙 실시간 지휘 중 — 말해 주세요'); }
+  try{ r.start(); toast('🎙 실시간 지휘 중 — 말해 주세요'); sfx('micOn'); }
   catch(e){
     rec=null; recGen++;
     recWantOn=false; setMicUI(false);
@@ -4049,7 +4104,7 @@ function computeView(){
   // 시안처럼 경기장 전체가 패널 왼쪽 영역에 들어오게 핏 + 살짝 줌(공 추적 여지)
   vScale=Math.min(pw/(FW+2*CAM_M), Math.max(200,h-16)/(FH+2*CAM_M))*0.985;
   vW=w/vScale; vH=h/vScale;
-  sprScale=Math.max(1, Math.round(vScale/2.7)); // 전체 경기장 뷰에서도 선수가 시안 크기로 보이게 정수 배율
+  sprScale=Math.max(0.6, vScale/2.7); // 경기장과 같은 연속 배율 — 어떤 화면 크기에서도 캐릭터:경기장 비율 고정
 }
 function camLimits(){
   if(vW>=FW+2*CAM_M) return [FW/2,FW/2];
@@ -4823,7 +4878,7 @@ function suppressNextClick(){
 function onTap(el, handler){
   if(!el) return el;
   let down=null, handledAt=0;
-  const fire=ev=>{ handledAt=Date.now(); suppressNextClick(); handler(ev); };
+  const fire=ev=>{ handledAt=Date.now(); suppressNextClick(); initAudio(); sfx('click'); handler(ev); };
   el.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY,id:e.pointerId}; },{passive:true});
   el.addEventListener('pointerup',e=>{
     if(!down||down.id!==e.pointerId) return;
@@ -4870,7 +4925,15 @@ onTap($('stagebody'),e=>{
   if(act){
     if(act.dataset.action==='mark') openSubList('opp');
     else if(act.dataset.action==='sub') openSubList('bench');
+    else if(act.dataset.action==='pos') openSubList('pos');
     return;
+  }
+  const pos=e.target.closest('[data-pos]');
+  if(pos){
+    const my=touch.team==='B'?touch.num:null;
+    if(my==null){ toast('우리 선수를 먼저 고르세요'); goStage1(); return; }
+    const msg=runCommand(`${my}번 ${POS_ROLE_NAME[pos.dataset.pos]}로`);
+    toast(msg); return;
   }
   const opp=e.target.closest('[data-opp]');
   if(opp){
@@ -4898,7 +4961,7 @@ onTap($('btnKick'),()=>{
   G.phase='play';G.half=1;G.t=0;
   $('phaseLbl').textContent='전반';
   resetKickoff('B');
-  initAudio();beep(880,0.12);beep(660,0.15,0.15);
+  initAudio(); startCrowd();
   if(T_TITLE.voice && !recWantOn){ try{ startMic(); }catch(e){} }
 });
 onTap($('btnRestart'),()=>location.reload());
@@ -4924,7 +4987,7 @@ function tSetSound(on){
   SOUND_ON=!!on; T_TITLE.sound=SOUND_ON;
   try{ localStorage.setItem('vs_sound',SOUND_ON?'1':'0'); }catch(e){}
   tSyncToggles();
-  if(SOUND_ON){ initAudio(); beep(880,.06); }
+  if(SOUND_ON){ initAudio(); sfx('confirm'); }
 }
 function tSetVoice(on){
   T_TITLE.voice=!!on;
@@ -4968,7 +5031,7 @@ function tBindModalBody(){
   const modal=$('tModal');
   const sb=$('setSound'); if(sb) onTap(sb,()=>tSetSound(!SOUND_ON));
   const mv=$('setVoice'); if(mv) onTap(mv,()=>tSetVoice(!T_TITLE.voice));
-  for(const b of modal.querySelectorAll('[data-diffset]')) onTap(b,()=>{ setDifficulty(+b.dataset.diff); tSyncToggles(); beep(880,.05); });
+  for(const b of modal.querySelectorAll('[data-diffset]')) onTap(b,()=>{ setDifficulty(+b.dataset.diff); tSyncToggles(); });
 }
 function openTitleModal(title,html){
   $('tModalTitle').innerHTML=title;
@@ -5000,22 +5063,124 @@ function layoutTitleHint(){
 }
 tSyncToggles(); layoutTitleHint();
 
-/* ================= audio (guarded) ================= */
-let AC=null;
+/* ================= audio: procedural sfx synth (no assets — all sound is generated) ================= */
+let AC=null, noiseBuf=null, crowd=null, lastBounceSfx=0;
 function initAudio(){
   try{
     if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
     if(AC&&AC.state==='suspended'&&AC.resume){ const pr=AC.resume(); if(pr&&pr.catch)pr.catch(()=>{}); }
+    if(AC&&!noiseBuf){
+      noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);
+      const d=noiseBuf.getChannelData(0);
+      for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    }
   }catch(e){AC=null;}
 }
-function beep(f,dur,delay){
+// generic tone: pitch envelope f→fEnd, optional vibrato for whistles
+function tone(f,dur,delay,type,vol,fEnd,vib){
   try{
     if(!SOUND_ON||!AC)return;
     const t=AC.currentTime+(delay||0);
     const o=AC.createOscillator(),g=AC.createGain();
-    o.frequency.value=f;o.type='square';
-    g.gain.setValueAtTime(0.06,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.type=type||'square';
+    o.frequency.setValueAtTime(f,t);
+    if(fEnd)o.frequency.exponentialRampToValueAtTime(Math.max(1,fEnd),t+dur);
+    if(vib){ // vibrato: LFO on frequency — whistle warble
+      const lfo=AC.createOscillator(),lg=AC.createGain();
+      lfo.frequency.value=vib; lg.gain.value=f*0.035;
+      lfo.connect(lg); lg.connect(o.frequency);
+      lfo.start(t); lfo.stop(t+dur);
+    }
+    g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
     o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+// filtered noise burst: kick impacts, crowd swells
+function noiseHit(dur,delay,freq,vol,type,fEnd,q,attack){
+  try{
+    if(!SOUND_ON||!AC||!noiseBuf)return;
+    const t=AC.currentTime+(delay||0);
+    const src=AC.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
+    src.playbackRate.value=0.7+Math.random()*0.6; // take variation — kills machine-gun repeat
+    const flt=AC.createBiquadFilter();
+    flt.type=type||'lowpass'; flt.frequency.setValueAtTime(freq,t); flt.Q.value=q||0.8;
+    if(fEnd)flt.frequency.exponentialRampToValueAtTime(Math.max(20,fEnd),t+dur);
+    const g=AC.createGain();
+    if(attack){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+attack); }
+    else g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    src.connect(flt);flt.connect(g);g.connect(AC.destination);
+    src.start(t);src.stop(t+dur+0.05);
+  }catch(e){}
+}
+function crowdSwell(vol,dur,delay,f0,f1){ noiseHit(dur,delay||0,f0||900,vol,'bandpass',f1||350,0.6,0.12); }
+function sfx(name,dl){
+  if(!SOUND_ON||!AC)return;
+  const d=dl||0;
+  try{
+    switch(name){
+      // ---- match: ball & body ----
+      case 'kickSoft': noiseHit(0.045,d,800,0.22); tone(150,0.06,d,'sine',0.28,62); break;
+      case 'kickHard': noiseHit(0.06,d,1300,0.3); tone(170,0.11,d,'sine',0.5,48); break;
+      case 'header':   noiseHit(0.04,d,500,0.2); tone(115,0.07,d,'sine',0.24,58); break;
+      case 'tackle':   noiseHit(0.07,d,600,0.3); tone(95,0.12,d,'sine',0.34,45); break;
+      case 'bounce':   tone(135,0.045,d,'sine',0.06,70); break;
+      case 'post':     for(const pf of [1568,2093,2637])tone(pf,0.55,d,'triangle',0.16); noiseHit(0.03,d,3200,0.14,'highpass'); break;
+      case 'save':     noiseHit(0.05,d,900,0.25); tone(140,0.08,d,'sine',0.3,55); crowdSwell(0.28,0.9,d+0.05,1000,420); break;
+      // ---- match: whistle ----
+      case 'whistle':    tone(2350,0.32,d,'square',0.13,null,23); break;
+      case 'whistleLong':tone(2350,0.95,d,'square',0.14,null,19); break;
+      case 'whistleFoul':tone(2350,0.16,d,'square',0.13,null,23); tone(2350,0.28,d+0.2,'square',0.13,null,23); break;
+      // ---- goals & periods ----
+      case 'goalBlue':
+        crowdSwell(0.5,2.4,d,850,340);
+        for(let i=0;i<4;i++)tone([523,659,784,1047][i],0.16,d+0.06+i*0.11,'triangle',0.2);
+        break;
+      case 'goalRed':
+        crowdSwell(0.3,1.6,d,420,240);
+        tone(392,0.3,d,'triangle',0.14); tone(311,0.45,d+0.24,'triangle',0.14);
+        break;
+      case 'golden':  tone(2350,0.5,d,'square',0.14,null,20); crowdSwell(0.35,1.6,d+0.2,700,350); break;
+      case 'endWin':  for(let i=0;i<5;i++)tone([523,659,784,1047,1319][i],0.2,d+i*0.13,'triangle',0.18); crowdSwell(0.4,2.6,d,800,350); break;
+      case 'endLose': for(let i=0;i<3;i++)tone([392,330,262][i],0.35,d+i*0.24,'triangle',0.15); break;
+      // ---- manager / UI ----
+      case 'click':   tone(1200,0.028,d,'square',0.035); break;
+      case 'confirm': tone(660,0.06,d,'square',0.09); tone(990,0.08,d+0.06,'square',0.09); break;
+      case 'error':   tone(210,0.17,d,'sawtooth',0.08,150); break;
+      case 'praise':  for(let i=0;i<3;i++)tone([523,659,784][i],0.1,d+i*0.07,'sine',0.13); break;
+      case 'scold':   tone(165,0.2,d,'square',0.08); tone(175,0.2,d,'square',0.08); break;
+      case 'sub':     tone(520,0.07,d,'square',0.09); tone(780,0.09,d+0.07,'square',0.09); break;
+      case 'micOn':   tone(880,0.05,d,'sine',0.1); tone(1320,0.07,d+0.05,'sine',0.1); break;
+      case 'micOff':  tone(1320,0.05,d,'sine',0.09); tone(880,0.07,d+0.05,'sine',0.09); break;
+      case 'soGoal':  noiseHit(0.05,d,1300,0.3); tone(170,0.11,d,'sine',0.45,48); crowdSwell(0.35,1.4,d+0.08,800,380); break;
+      case 'soMiss':  noiseHit(0.05,d,1300,0.25); tone(170,0.11,d,'sine',0.4,48); crowdSwell(0.25,1.0,d+0.08,380,220); break;
+    }
+  }catch(e){}
+}
+// crowd ambience bed: looped filtered noise, subtle — started at kickoff, stopped at full time
+function startCrowd(){
+  try{
+    if(!SOUND_ON||!AC||!noiseBuf||crowd)return;
+    const src=AC.createBufferSource(); src.buffer=noiseBuf; src.loop=true; src.playbackRate.value=0.5;
+    const flt=AC.createBiquadFilter(); flt.type='lowpass'; flt.frequency.value=340;
+    const g=AC.createGain(); g.gain.value=0.016;
+    // slow random swell LFO keeps the bed alive instead of static hiss
+    const lfo=AC.createOscillator(),lg=AC.createGain();
+    lfo.frequency.value=0.11; lg.gain.value=0.007;
+    lfo.connect(lg); lg.connect(g.gain);
+    src.connect(flt);flt.connect(g);g.connect(AC.destination);
+    src.start(); lfo.start();
+    crowd={src,lfo,g};
+  }catch(e){}
+}
+function stopCrowd(){
+  try{
+    if(!crowd)return;
+    const t=AC.currentTime;
+    crowd.g.gain.setTargetAtTime(0.0001,t,0.4);
+    const c=crowd; crowd=null;
+    setTimeout(()=>{ try{c.src.stop();c.lfo.stop();}catch(e){} },1500);
   }catch(e){}
 }
 
