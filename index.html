@@ -889,7 +889,7 @@ function acc(p,base){ // accuracy multiplier
 function massOf(p){ return 1 + effStat(p,'def')*0.003 + p.st*0.002; } // stronger players shove more in body duels
 
 /* ================= movement mode (sprint / walk) & two-tier stamina ================= */
-const WALK_MUL=0.57;                    // walking pace is ~57% of the sprint pace
+const WALK_MUL=0.44;                    // walking pace is ~44% of the sprint pace (~2.27x difference)
 const ST_LOW=10, ST_HIGH=22;            // exhausted at st<=10 (forced walk) until st>=22 (hysteresis)
 const ST_DRAIN={dribble:3.0, press:2.6, recovery:2.3, run:2.3, chase:2.2, sprint:2.2, gk:1.5}; // st per second while sprinting
 const ST_REC_WALK=1.8, ST_REC_STAND=2.5; // st per second recovered while walking / standing
@@ -3715,7 +3715,10 @@ function poseOf(p){
   if(p.z>0.12) return 3;
   if(p.kickAnim>0) return 4;
   const sp=Math.hypot(p.vx,p.vy);
-  if(sp>2.2) return 1+(Math.floor(absT*clamp(sp*0.49,3,12)+p.num*0.37)&1); // stride cadence scales with actual speed (walk slower, sprint faster)
+  if(sp>2.2){
+    const hz=p.sprint?12:4; // fixed cadence: walk 4Hz stride, sprint 12Hz (no speed-jitter frame flips)
+    return 1+(Math.floor(absT*hz+p.num*0.37)&1);
+  }
   return 0;
 }
 function getSprite(p){
@@ -3984,6 +3987,23 @@ function render(){
   // shadows first
   for(const p of onField()) drawShadow(p.x,p.y,p.z,R_PLAYER*1.05,0.42);
   drawShadow(G.ball.x,G.ball.y,G.ball.z,R_BALL*1.6,0.5);
+  // 달리는 선수만: 발밑 뒤쪽에 작은 픽셀 흙먼지 2점 (걷기와 한눈에 구분)
+  {
+    const s=sprScale, dot=Math.max(1,Math.round(1.5*s));
+    for(const p of onField()){
+      const sp=Math.hypot(p.vx,p.vy);
+      if(!(p.sprint&&sp>5)) continue;
+      const px=fieldToPx(p.x,p.y);
+      const ux=p.vx/sp, uy=p.vy/sp;
+      for(let i=0;i<2;i++){
+        const ph=(absT*9+p.num*0.37+i*0.5)%1;
+        const back=(13+ph*9)*s, side=(i?1:-1)*(1+ph*2.5)*s; // behind the 24px-wide sprite so the puffs stay visible
+        const dxp=px.x-ux*back-uy*side, dyp=px.y-uy*back*0.55+ux*side*0.55;
+        ctx.fillStyle='rgba(244,236,214,'+(0.72*(1-ph*0.55)).toFixed(3)+')';
+        ctx.fillRect(Math.round(dxp-dot/2),Math.round(dyp-dot/2),dot,dot);
+      }
+    }
+  }
   // 묶음13 가독성: 대인마크 연결선·대상 링 / 볼 소유 링 / 패스 받을 선수 표시 / 세트피스 지점 링
   {
     const s=sprScale;
