@@ -1876,6 +1876,19 @@ function setupSetPiece(type, team, bx, by, opts){
     taker.vx=0; taker.vy=0; taker.z=0; taker.vz=0; taker.dvx=0; taker.dvy=0;
     taker.touchCd=0; taker.kickLock=0; taker.headCd=0;
   }
+  // 상대팀은 재시작 지점에서 최소 거리 밖으로 밀려남 — 붙어 있으면 드로인·프리킥이 연달아 나가는 꼴이라 실축처럼 간격 강제
+  {
+    const MIN_D=9;
+    for(const p of onField()){
+      if(p.team===team||p.role==='GK') continue;
+      const dx=p.x-b.x, dy=p.y-b.y; const d=Math.hypot(dx,dy);
+      if(d<MIN_D){
+        const l=d||0.01;
+        p.x=clamp(b.x+dx/l*MIN_D,1.6,FW-1.6); p.y=clamp(b.y+dy/l*MIN_D,1.6,FH-1.6);
+        p.vx=0; p.vy=0;
+      }
+    }
+  }
   G.setPiece={type, team, taker, t: opts.t||0.55, spot:{x:b.x,y:b.y}};
   if(opts.banner) banner(opts.banner,1.1);
 }
