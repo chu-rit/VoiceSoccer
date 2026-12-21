@@ -631,7 +631,7 @@ function P(num,name,role,base,per){return{num,name,role,per,
   st:100,maxSt:100,sprint:false,sprintCtx:'idle',exhausted:false,mental:100,team:'B',x:0,y:0,z:0,vx:0,vy:0,vz:0,dvx:0,dvy:0,
   bubble:null,bubbleT:0,buffUntil:0,buffMult:1,buffBonus:0,buffTier:0,buffKind:'',
   passIgnoreUsed:false,scoldCount:0,lastScoldT:-99,cool:0,markId:null,boxMode:false,
-  jumpCd:0,headCd:0,kickLock:0,touchCd:0,tackleCd:0,kickAnim:0,decideT:0,runDir:null};}
+  jumpCd:0,headCd:0,kickLock:0,touchCd:0,tackleCd:0,kickAnim:0,decideT:0,runDir:null,urgentCmd:null};}
 const blue=[
   P(1,'김도율','GK',[55,70,40,82],'모범생'),
   P(2,'박지후','DF',[70,72,50,74],'모범생'),
@@ -654,7 +654,7 @@ function mkRed(num,role,base,per){return{num,name:redNames[num],role,per,team:'R
   st:100,maxSt:100,sprint:false,sprintCtx:'idle',exhausted:false,mental:100,x:0,y:0,z:0,vx:0,vy:0,vz:0,dvx:0,dvy:0,
   bubble:null,bubbleT:0,buffUntil:0,buffMult:1,buffBonus:0,buffTier:0,buffKind:'',
   passIgnoreUsed:false,scoldCount:0,lastScoldT:-99,cool:0,markId:null,boxMode:false,
-  jumpCd:0,headCd:0,kickLock:0,touchCd:0,tackleCd:0,kickAnim:0,decideT:0,runDir:null};}
+  jumpCd:0,headCd:0,kickLock:0,touchCd:0,tackleCd:0,kickAnim:0,decideT:0,runDir:null,urgentCmd:null};}
 // 레드도 블루 선발 11명과 같은 포지션별 성격 분포(모범생 6·독불장군 2·투지형 2·유리멘탈 1)로 배분
 const red=[
   mkRed(1,'GK',[55,70,40,80],'모범생'),
@@ -1207,6 +1207,7 @@ function setupSetPiece(type, team, bx, by, opts){
   b.x=clamp(bx,1,FW-1); b.y=clamp(by,1,FH-1); b.z=0; b.vx=0; b.vy=0; b.vz=0; b.spin=0;
   b.shot=false; b.shooter=null; b.passTo=null; b.gkMissed=null; b.barCd=0; b.stillT=0;
   G.gkHold=null; G.ctrl=null;
+  for(const p of onField()) p.urgentCmd=null;
   let taker=null;
   if(opts.taker) taker=opts.taker;
   else if(type==='goalkick') taker=onField().find(p=>p.team===team&&p.role==='GK');
@@ -1329,6 +1330,7 @@ function goal(team){
   updateScore();
   toast(team==='B'?'⚽ 우리팀 골!':'⚽ 상대팀 골…');
   G.setPiece=null; G.gkHold=null; G.ctrl=null;
+  for(const p of onField()) p.urgentCmd=null;
   const b=G.ball; b.shot=false; b.passTo=null;
   G.goalNet={team, t:1.15};
   spawnConfetti(team); G.freeze=1.25; G.banner='GOAL!'; G.bannerT=1.25; G.bannerDur=1.25;
@@ -1585,13 +1587,25 @@ function carrierAI(p,dt){
   p.runDir={x:dirx,y:diry};
   // ---- decisions: read the picture (shot quality, open passing lanes, box runners), not a coin flip ----
   p.decideT=(p.decideT||0)+dt;
+  if(p.urgentCmd&&p.urgentCmd.until<=absT) p.urgentCmd=null; // 만료 정리
+  const bdC=Math.hypot(b.x-p.x,b.y-p.y);
+  // 감독의 패스/슛 지시: 판단 간격(0.42s)을 기다리지 않고 공이 발끝에 닿은 다음 프레임에 바로 실행
+  if(p.urgentCmd&&bdC<=CONTROL_R){
+    if(p.urgentCmd.kind==='pass'){
+      const topU=evalPassOptions(p,{})[0];
+      if(topU){ p.urgentCmd=null; p.decideT=0; doPass(p,topU.mate,{through:topU.through}); return; }
+    } else if(p.urgentCmd.kind==='shoot'){
+      const evU=shotEval(p);
+      if(evU.dGoal<58&&evU.quality>0.05){ p.urgentCmd=null; p.decideT=0; doShoot(p); return; }
+    }
+  }
   // tired legs: a gassed carrier looks to release the ball sooner and less often goes it alone
   const stLow=p.exhausted?1:clamp((40-p.st)/28,0,1); // 0 at st>=40 → 1 at st<=12
   const gap=((bl&&G.tactic.onetouch)?0.28:0.42)*(1-0.45*stLow);
   if(p.decideT<gap) return;
   p.decideT=0;
   // 공이 발끝 닿는 거리(CONTROL_R) 밖에 있으면 패스·슛하지 않고 먼저 다가간다
-  if(Math.hypot(b.x-p.x,b.y-p.y)>CONTROL_R) return;
+  if(bdC>CONTROL_R) return;
   const ev=shotEval(p);
   const dGoal=ev.dGoal;
   const pressured=oppD<8.5;
@@ -1636,7 +1650,7 @@ function carrierAI(p,dt){
     if(p.per==='모범생') pPass+=0.15;
     else if(p.per==='독불장군') pPass-=0.26;
     else if(p.per==='유리멘탈'&&p.mental<70) pPass+=0.16;
-    if(buffed&&(p.buffKind==='지시'||p.buffKind==='칭찬')) pPass+=0.16;
+    if(buffed&&(p.buffKind==='지시'||p.buffKind==='패스'||p.buffKind==='칭찬')) pPass+=0.16;
     if(buffed&&p.buffKind==='슈팅') pPass-=0.14;
     if(stLow>0) pPass+=0.55*stLow;         // low stamina: pass first, dribble less
     if(top.fwd<=0) pPass*=0.55;            // a backward pass must be clearly better (no unjustified back pass)
@@ -1649,18 +1663,18 @@ function carrierAI(p,dt){
 
   // 1) from the wide byline, feed the box runner first (cutback/cross beats a tight-angle shot)
   if(boxMate&&wideDeep&&(pShoot<0.62||ev.blockers>0||dGoal>11||Math.abs(b.y-FH/2)>38)){
-    doCross(p,boxMate); return;
+    p.urgentCmd=null; doCross(p,boxMate); return;
   }
   // 2) shoot when the look is genuinely on (clear lane/angle, or right in front of goal)
   if(pShoot>0.26&&pShoot>=pPass&&(pShoot>0.55||closePress||dGoal<17||ev.blockers===0)){
-    doShoot(p); return;
+    p.urgentCmd=null; doShoot(p); return;
   }
   // 3) pass when a mate (or the space ahead of him) is the better option (tired carriers accept a thinner edge)
   if(top&&pPass>0.3&&(pPass>=pShoot-0.05-0.35*stLow||closePress||(bl&&G.tactic.onetouch))){
     if(p.per==='독불장군'&&p.passIgnoreUsed===false&&!buffed&&!closePress){
       p.passIgnoreUsed=true; say(p,'내가 다 털고 갈게요',2);
     } else {
-      doPass(p,top.mate,{through:top.through});
+      p.urgentCmd=null; doPass(p,top.mate,{through:top.through});
       return;
     }
   }
@@ -2179,6 +2193,7 @@ function update(dt){
     if(p.headCd>0)p.headCd-=dt;
     if(p.jumpCd>0)p.jumpCd-=dt;
     if(p.kickAnim>0)p.kickAnim-=dt;
+    if(p.urgentCmd&&p.urgentCmd.until<=absT)p.urgentCmd=null; // 명령 만료 정리
   }
   // movement mode reset + stamina hysteresis: out of gas at ST_LOW → forced walk until recovered to ST_HIGH
   for(const p of onField()){
@@ -2205,7 +2220,9 @@ function update(dt){
   const possTeam=G.ctrl?G.ctrl.team:(b.lastTouch?b.lastTouch.team:null);
   if(possTeam==='B')G.stats.posB+=dt; else if(possTeam==='R')G.stats.posR+=dt;
 
+  const prevCtrl=G.ctrl;
   G.ctrl=computeCarrier();
+  if(prevCtrl&&prevCtrl!==G.ctrl) prevCtrl.urgentCmd=null; // 소유가 바뀌면 이전 점유자의 대기 명령 정리
 
   // ---- outfield AI: only sets desired velocities (dvx,dvy)
   for(const p of onField()){
@@ -2272,7 +2289,7 @@ function resetKickoff(team){
   for(const p of onField()){
     const bs=baseSlot(p);
     p.x=bs.x;p.y=bs.y;p.z=0;p.vx=0;p.vy=0;p.vz=0;p.dvx=0;p.dvy=0;
-    p.tackleCd=0;p.decideT=0;p.touchCd=0;p.kickLock=0;p.kickAnim=0;p.jumpCd=0;p.headCd=0;
+    p.tackleCd=0;p.decideT=0;p.touchCd=0;p.kickLock=0;p.kickAnim=0;p.jumpCd=0;p.headCd=0;p.urgentCmd=null;
   }
   const k=onField().find(p=>p.team===team&&p.role==='FW')||onField().find(p=>p.team===team&&p.role!=='GK');
   setupSetPiece('kickoff', team, FW/2, FH/2, {t:0.35, banner:'킥오프', taker:k});
@@ -2481,11 +2498,13 @@ function parseAndRun(raw){
   if(acted.length){
     // 전체 전술 지시: 우리 팀 출장 선수 전원에게 +2(초록 오로라) 버프
     if(!targeted) for(const p of onFieldBlue()) setBuff(p,3,'전술',1);
+    if(G.ctrl&&G.ctrl.team==='B') G.ctrl.decideT=99; // 전술 명령도 다음 프레임에 바로 반영
     toast('✔ '+acted.join(' · ')+(targeted?' + 버프':(!targeted?' + 전원 버프(+2)':'')));
   }
 }
 function applyTargeted(p,c){
   const ts=absT;
+  p.urgentCmd=null; // 새 지시가 이전 대기 명령을 대체
   if(c.scold){
     if(ts-p.lastScoldT<10)p.scoldCount++;else p.scoldCount=1;
     p.lastScoldT=ts;
@@ -2503,7 +2522,9 @@ function applyTargeted(p,c){
     toast(`${p.name} 패스 지시 무시 — 한 번 더 불러주세요`);
     return false;
   }
-  setBuff(p,c.tier||1,c.praise?'칭찬':c.scold?'질책':c.wantShoot?'슈팅':c.wantMark||c.wantDelay?'수비':'지시',(p.per==='유리멘탈'&&c.praise)?1.5:1);
+  setBuff(p,c.tier||1,c.praise?'칭찬':c.scold?'질책':c.wantShoot?'슈팅':c.wantPass?'패스':c.wantMark||c.wantDelay?'수비':'지시',(p.per==='유리멘탈'&&c.praise)?1.5:1);
+  p.decideT=99; // 다음 물리 프레임에서 바로 판단
+  if(c.wantPass||c.wantShoot) p.urgentCmd={kind:c.wantPass?'pass':'shoot',until:absT+1.5};
   p.st=clamp(p.st-8,0,p.maxSt);
   if(c.praise)p.mental=clamp(p.mental+12,0,100);
   if(c.scold)p.mental=clamp(p.mental-(p.per==='유리멘탈'?22:12),10,100);
@@ -2841,7 +2862,6 @@ function tapPlayer(p){
 // 1회성 무전기(continuous=false, onend에서 실행) → continuous=true + onresult 즉시 실행 + 자동 재시작.
 // 2박자 음성 지휘: ① 주어만 부르면 즉시 호명 응답(말풍선·선택·응답음, 버프 없음)
 //              ② 6초 안에 이어 말한 명령을 기억한 주어와 결합해 실행(+ 버프)
-const VOICE_INTERIM_MS=450;   // interim이 완전한 명령이 된 뒤 추가 발화가 없으면 실행까지 대기
 const VOICE_RESTART_MS=200;   // 침묵·구간 종료(onend/no-speech) 후 자동 재시작 지연
 const VOICE_CALL_TTL=6000;    // 호명(1박자) 기억 유지 시간
 const VOICE_GRP_WORD={DF:'수비수',MF:'미드',FW:'공격수'};
@@ -3257,9 +3277,6 @@ function launchRecSession(){
   const gen=++recGen;
   const done=new Set();    // 처리 완료된 resultIndex (뒤늦은 isFinal 중복 실행 방지)
   const called=new Map();  // resultIndex → 이미 1박자 응답한 호명 key (중복 응답 방지)
-  let pending={idx:-1,text:'',orig:'',timer:null};
-  const clearPending=()=>{ if(pending.timer) clearTimeout(pending.timer); pending={idx:-1,text:'',orig:'',timer:null}; };
-  recPendingClear=clearPending; // stopMic()에서 디바운스 타이머까지 즉시 정리
   try{ r.lang='ko-KR'; r.continuous=true; r.interimResults=true; r.maxAlternatives=3; }catch(e){}
   // 한 문장 실행: 순수 호명이면 응답만, 명령이면 (명시 주어 또는 기억한 호명 + 명령) 실행
   const runUtterance=(tx,idx,orig)=>{
@@ -3287,14 +3304,6 @@ function launchRecSession(){
     clearVoiceCall();
     if(origTx&&origTx!==raw) toast('🎙 “'+origTx+'” → '+raw+(res?' · '+res:''));
     else toast('🎙 “'+raw+'”'+(res?' → '+res:''));
-  };
-  const execPending=()=>{
-    const idx=pending.idx, tx=pending.text, orig=pending.orig;
-    if(pending.timer) clearTimeout(pending.timer);
-    pending={idx:-1,text:'',orig:'',timer:null};
-    if(idx<0||done.has(idx)) return;
-    done.add(idx);
-    runUtterance(tx,idx,orig);
   };
   // 후보 0~2번(0~2순위)을 교정해 순서대로 검사: 가장 먼저 유효한 호명/명령으로 해석되는 후보를 채택
   const altTexts=res=>{
@@ -3332,7 +3341,6 @@ function launchRecSession(){
         const callActive=!!voiceCallLive();
         const best=pickAlt(alts,callActive);
         if(res.isFinal){
-          if(pending.idx===i) clearPending();
           done.add(i);
           const chosen=best||alts[0];
           runUtterance(chosen.norm,i,chosen.orig);
@@ -3340,7 +3348,6 @@ function launchRecSession(){
         }
         // ── interim 실시간 처리 ──
         if(best&&best.pure){
-          if(pending.idx===i) clearPending();
           if(called.get(i)!==best.pure.key){ called.set(i,best.pure.key); voiceRespond(best.pure,best.orig,best.norm); }
           continue;
         }
@@ -3351,18 +3358,12 @@ function launchRecSession(){
           voiceRespond(subj,pick.orig,pick.norm); // 한 문장으로 이어 말해도 호명 응답을 먼저 1회
         }
         if(best&&best.complete){
-          interim=pick.norm;
-          if(pending.idx===i&&pending.text===pick.norm&&pending.orig===pick.orig) continue;
-          if(pending.timer) clearTimeout(pending.timer);
-          pending={idx:i,text:pick.norm,orig:pick.orig,timer:setTimeout(()=>{
-            if(gen!==recGen) return;
-            if(pending.idx!==i||pending.text!==pick.norm||pending.orig!==pick.orig) return;
-            execPending();
-          },VOICE_INTERIM_MS)};
-        }else{
-          if(pending.idx===i) clearPending();
-          interim=pick.norm;
+          // 완성된 명령은 대기(450ms) 없이 즉시 실행. done에 넣어 뒤늦은 isFinal 중복 실행을 막는다
+          done.add(i);
+          runUtterance(pick.norm,i,pick.orig);
+          continue;
         }
+        interim=pick.norm;
       }
     }catch(err){}
     if(interim) toast('🎙 '+interim+'…');
@@ -3388,8 +3389,6 @@ function launchRecSession(){
   r.onend=()=>{
     if(gen!==recGen) return;
     rec=null;
-    // 디바운스 대기 중이던 완성 interim은 세션이 끊겨도 놓치지 않는다
-    if(pending.timer) execPending();
     if(recWantOn){
       if(!recRestartT){
         recRestartT=setTimeout(()=>{
