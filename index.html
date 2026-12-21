@@ -1439,9 +1439,9 @@ function acc(p,base){ // accuracy multiplier
 function massOf(p){ return 1 + effStat(p,'def')*0.003 + p.st*0.002; } // stronger players shove more in body duels
 
 /* ================= movement mode (sprint / walk) & two-tier stamina ================= */
-const WALK_MUL=0.44;                    // walking pace is ~44% of the sprint pace (~2.27x difference)
+const WALK_MUL=0.30;                    // walking pace is ~30% of the sprint pace (~3.3x difference) — 걷기와 전력질주의 극적 대비
 const ST_LOW=10, ST_HIGH=22;            // exhausted at st<=10 (forced walk) until st>=22 (hysteresis)
-const ST_DRAIN={dribble:3.0, press:2.6, recovery:2.3, run:2.3, chase:2.2, sprint:2.2, gk:1.5}; // st per second while sprinting
+const ST_DRAIN={dribble:4.5, press:3.9, recovery:3.4, run:3.4, chase:3.3, sprint:3.3, gk:2.2}; // st per second while sprinting — 대신 소모는 빠르게
 const ST_REC_WALK=1.8, ST_REC_STAND=2.5; // st per second recovered while walking / standing
 const MAXST_FLOOR=48;                   // fatigue ceiling floor
 const MAXST_DECAY_T=0.11, MAXST_DECAY_SPRINT=0.10, MAXST_DECAY_WALK=0.025; // maxSt lost per second of play: time + effort
