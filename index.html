@@ -347,6 +347,25 @@
   html.compactH #btnMic{min-height:24px;font-size:12px;}
   html.compactH .title-how{display:none;}
   @media (prefers-reduced-motion:reduce){#kickFx.go,#toast.pop,.teamScore .sc.pop,#clock.urgent,#btnMic.listening,#btnMic.listening::before{animation:none;}}
+
+  /* ── 디자인 묶음14: 승부차기·하프타임·종료·음성토스트·전술칩 ── */
+  #ovSo .ov-title{color:#ffe27a;}
+  .soDot{animation:soPop .45s ease both;box-shadow:0 4px 10px rgba(0,0,0,.4);}
+  .soDot.goal{background:rgba(46,107,28,.75);border-color:#7CFC4D;}
+  .soDot.miss{background:rgba(90,25,25,.7);border-color:#f55b5b;color:#ffb3b3;}
+  @keyframes soPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+  #soMsg{font-size:22px;font-weight:800;color:#fff;}
+  .statbar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:rgba(245,91,91,.55);margin:5px auto;max-width:320px;}
+  .statbar b{display:block;height:100%;background:#3fa9f5;transition:width .6s ease;}
+  .statscore{font-size:30px;font-weight:800;color:#fff;}
+  #ovEnd.win .ov-title{color:#7CFC4D;animation:soPop .6s ease both;}
+  #ovEnd.lose .ov-title{color:#f55b5b;}
+  #toast[data-kind="voice"]{background:rgba(20,50,80,.85);border:1px solid rgba(63,169,245,.6);border-radius:999px;color:#cfe8ff;padding:1px 8px;}
+  .tac::before{margin-right:3px;}
+  #tacLine::before{content:"↕";}
+  #tacPress::before{content:"🔥";}
+  #tacWidth::before{content:"↔";}
+  #tacOwn::before{content:"⚽";}
 </style>
 </head>
 <body>
@@ -2120,9 +2139,10 @@ function startHalftime(){
   $('phaseLbl').textContent='하프타임';
   $('halfTitle').textContent='하프타임 라커룸';
   const posTot=G.stats.posB+G.stats.posR||1;
+  const posPct=Math.round(G.stats.posB/posTot*100);
   $('halfStats').innerHTML=
-    `${G.scoreB} : ${G.scoreR}<br>`+
-    `우리 점유율 ${Math.round(G.stats.posB/posTot*100)}%<br>`+
+    `<span class="statscore">${G.scoreB} : ${G.scoreR}</span><br>`+
+    `우리 점유율 ${posPct}%<div class="statbar"><b style="width:${posPct}%"></b></div>`+
     `슛 ${G.stats.shotsB} : ${G.stats.shotsR}<br>`+
     `<span style="color:var(--dim);font-size:12px">15초 후 자동 시작 · 선수 탭 → 👍칭찬 한 번 어때요?</span>`;
   $('ovHalf').classList.remove('hidden');
@@ -2171,7 +2191,7 @@ function decidedSo(){
   return false;
 }
 function renderSo(){
-  const mk=(el,arr)=>{el.innerHTML=arr.map((v,i)=>`<span class="soDot">${v?'⚽':'✕'}</span>`).join('');};
+  const mk=(el,arr)=>{el.innerHTML=arr.map((v,i)=>`<span class="soDot ${v?'goal':'miss'}">${v?'⚽':'✕'}</span>`).join('');};
   mk($('soBlue'),G.so.b); mk($('soRed'),G.so.r);
   const b=G.so.b.reduce((s,v)=>s+(v?1:0),0), r=G.so.r.reduce((s,v)=>s+(v?1:0),0);
   $('soMsg').textContent=`${b} : ${r}`;
@@ -2189,8 +2209,11 @@ function finishMatch(){
   }
   $('endTitle').textContent=`경기 종료 — ${win}`;
   const posTot=G.stats.posB+G.stats.posR||1;
+  $('ovEnd').classList.toggle('win',win.startsWith('승리'));
+  $('ovEnd').classList.toggle('lose',!win.startsWith('승리'));
+  const endPos=Math.round(G.stats.posB/posTot*100);
   $('endStats').innerHTML=
-    `최종 ${G.scoreB} : ${G.scoreR}${soLine}<br>우리 점유율 ${Math.round(G.stats.posB/posTot*100)}% · 슛 ${G.stats.shotsB}:${G.stats.shotsR}`;
+    `<span class="statscore">${G.scoreB} : ${G.scoreR}</span>${soLine}<br>우리 점유율 ${endPos}%<div class="statbar"><b style="width:${endPos}%"></b></div>슛 ${G.stats.shotsB}:${G.stats.shotsR}`;
   $('ovEnd').classList.remove('hidden');
   $('phaseLbl').textContent='종료';
 }
@@ -3830,7 +3853,7 @@ function render(){
 /* ================= UI wiring ================= */
 function toast(msg){
   const el=$('toast'); el.textContent=msg;
-  el.dataset.kind=/^✔|교체 완료|우리팀 골/.test(msg)?'ok'
+  el.dataset.kind=/^🎙/.test(msg)?'voice':/^✔|교체 완료|우리팀 골/.test(msg)?'ok'
     :/쿨타임|못 찾|없어요|미지원|실패|권한|오류|먼저 고르|넣어주세요|역효과|무시/.test(msg)?'warn'
     :msg.indexOf('🎙')===0?'voice':'';
   if(msg.indexOf('🎙')!==0){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
