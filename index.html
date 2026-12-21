@@ -3472,8 +3472,8 @@ function drawGoal(side){
   const aw=Math.round(Math.abs(bA.x-gA.x)), ah=Math.round(Math.abs(gB.y-gA.y));
   // net floor
   ctx.fillStyle='rgba(120,160,135,0.14)'; ctx.fillRect(ax,ay,aw,ah);
-  ctx.fillStyle='rgba(232,243,236,0.3)';
-  for(let yy=0;yy<=ah;yy+=4) for(let xx=0;xx<=aw;xx+=4) ctx.fillRect(ax+xx,ay+yy,1,1);
+  ctx.fillStyle='rgba(232,243,236,0.38)'; // 묶음10 골대 그물
+  for(let yy=0;yy<=ah;yy+=3) for(let xx=0;xx<=aw;xx+=3) ctx.fillRect(ax+xx+((yy/3)%2),ay+yy,1,1);
   // back net plane (vertical plane at x1)
   const bx=Math.round(bA.x);
   const y0=Math.round(Math.min(bA.y,bB.y)), y1=Math.round(Math.max(bA.y,bB.y));
@@ -3501,12 +3501,16 @@ function drawGoal(side){
   ctx.fillStyle='#0a1410';
   ctx.fillRect(pax-2,pay-Math.round(H)-1,4,Math.round(H)+2);
   ctx.fillRect(pbx-2,pby-Math.round(H)-1,4,Math.round(H)+2);
-  ctx.fillStyle='#e8f3ec';
+  ctx.fillStyle='#ffffff';
   ctx.fillRect(pax-1,pay-Math.round(H),2,Math.round(H));
   ctx.fillRect(pbx-1,pby-Math.round(H),2,Math.round(H));
+  ctx.fillStyle='rgba(255,212,94,0.9)'; // 포스트 캡
+  ctx.fillRect(pax-2,pay-Math.round(H)-2,4,2); ctx.fillRect(pbx-2,pby-Math.round(H)-2,4,2);
+  ctx.fillStyle='rgba(0,0,0,0.25)'; // 포스트 그림자
+  ctx.fillRect(pax+2,pay-2,6,3); ctx.fillRect(pbx+2,pby-2,6,3);
   // crossbar across the top (runs along the goal line at height H)
   ctx.fillStyle='#0a1410'; ctx.fillRect(pax-2,pay-Math.round(H)-2,2,pby-pay+4);
-  ctx.fillStyle='#e8f3ec'; ctx.fillRect(pax-1,pay-Math.round(H)-1,1,pby-pay+2);
+  ctx.fillStyle='#ffffff'; ctx.fillRect(pax-1,pay-Math.round(H)-1,2,pby-pay+2);
 }
 function drawShadow(x,y,z,rWorld,alphaBase){
   const p=fieldToPx(x+z*0.16, y+z*0.2);
