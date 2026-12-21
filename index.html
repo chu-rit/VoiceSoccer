@@ -366,6 +366,13 @@
   #tacPress::before{content:"🔥";}
   #tacWidth::before{content:"↔";}
   #tacOwn::before{content:"⚽";}
+
+  /* ── 디자인 묶음15: 벤치·난이도 설명 ── */
+  .cbtn.benchbtn{background:linear-gradient(180deg,rgba(22,52,80,.85),rgba(12,32,52,.85));border-color:rgba(99,179,237,.55);}
+  .cbtn.benchbtn .l1{font-weight:800;color:#eaf6ff;}
+  .cbtn.benchbtn .fresh{color:#7CFC4D;font-weight:800;}
+  .diffbtn{position:relative;}
+  .diffhdr::after{content:" — 버튼에 마우스를 올리면 설명이 떠요";color:#7CFC4D;}
 </style>
 </head>
 <body>
@@ -387,11 +394,11 @@
       <div class="diffpick" role="group" aria-label="상대 난이도">
         <div class="diffhdr">상대 난이도 (상대 선수 4개 스탯 보정)</div>
         <div class="diffrow">
-          <button class="diffbtn" type="button" data-diff="-5" aria-pressed="false">쉬움<b>-5</b></button>
-          <button class="diffbtn" type="button" data-diff="0" aria-pressed="false">보통<b>0</b></button>
-          <button class="diffbtn" type="button" data-diff="3" aria-pressed="false">어려움<b>+3</b></button>
-          <button class="diffbtn" type="button" data-diff="6" aria-pressed="false">매우 어려움<b>+6</b></button>
-          <button class="diffbtn" type="button" data-diff="9" aria-pressed="false">최상<b>+9</b></button>
+          <button class="diffbtn" type="button" data-diff="-5" aria-pressed="false" title="쉬움: 상대 스탯 -5, 가볍게 이기고 싶을 때">쉬움<b>-5</b></button>
+          <button class="diffbtn" type="button" data-diff="0" aria-pressed="false" title="보통: 보정 없음, 기본 난이도">보통<b>0</b></button>
+          <button class="diffbtn" type="button" data-diff="3" aria-pressed="false" title="어려움: 상대 스탯 +3">어려움<b>+3</b></button>
+          <button class="diffbtn" type="button" data-diff="6" aria-pressed="false" title="매우 어려움: 상대 스탯 +6, 지휘가 중요해요">매우 어려움<b>+6</b></button>
+          <button class="diffbtn" type="button" data-diff="9" aria-pressed="false" title="최상: 상대 스탯 +9, 음성 지휘 총동원!">최상<b>+9</b></button>
         </div>
       </div>
       <button class="bigbtn" id="btnKick">▶ 경기 시작</button>
@@ -414,11 +421,11 @@
       <div class="diffpick" role="group" aria-label="상대 난이도">
         <div class="diffhdr">상대 난이도 (상대 선수 4개 스탯 보정)</div>
         <div class="diffrow">
-          <button class="diffbtn" type="button" data-diff="-5" aria-pressed="false">쉬움<b>-5</b></button>
-          <button class="diffbtn" type="button" data-diff="0" aria-pressed="false">보통<b>0</b></button>
-          <button class="diffbtn" type="button" data-diff="3" aria-pressed="false">어려움<b>+3</b></button>
-          <button class="diffbtn" type="button" data-diff="6" aria-pressed="false">매우 어려움<b>+6</b></button>
-          <button class="diffbtn" type="button" data-diff="9" aria-pressed="false">최상<b>+9</b></button>
+          <button class="diffbtn" type="button" data-diff="-5" aria-pressed="false" title="쉬움: 상대 스탯 -5, 가볍게 이기고 싶을 때">쉬움<b>-5</b></button>
+          <button class="diffbtn" type="button" data-diff="0" aria-pressed="false" title="보통: 보정 없음, 기본 난이도">보통<b>0</b></button>
+          <button class="diffbtn" type="button" data-diff="3" aria-pressed="false" title="어려움: 상대 스탯 +3">어려움<b>+3</b></button>
+          <button class="diffbtn" type="button" data-diff="6" aria-pressed="false" title="매우 어려움: 상대 스탯 +6, 지휘가 중요해요">매우 어려움<b>+6</b></button>
+          <button class="diffbtn" type="button" data-diff="9" aria-pressed="false" title="최상: 상대 스탯 +9, 음성 지휘 총동원!">최상<b>+9</b></button>
         </div>
       </div>
       <button class="bigbtn" id="btnRestart">다시 하기</button>
@@ -1169,6 +1176,8 @@ function foul(p,victim){
   setupSetPiece('freekick', victim.team, clamp(b.x,2,FW-2), clamp(b.y,2,FH-2), {t:0.55, banner:'파울! 프리킥'});
   beep(150,0.1);
 }
+let confetti=[];
+function spawnConfetti(team){const cols=team==='B'?['#7CFC4D','#3fa9f5','#ffe27a','#ffffff']:['#f55b5b','#ffe27a','#ffffff','#ffb35e'];for(let i=0;i<90;i++)confetti.push({x:Math.random(),y:-0.05-Math.random()*0.3,vx:(Math.random()-0.5)*0.08,vy:0.25+Math.random()*0.35,r:Math.random()*Math.PI,vr:(Math.random()-0.5)*8,c:cols[i%cols.length],t0:absT});}
 function goal(team){
   if(team==='B')G.scoreB++;else G.scoreR++;
   updateScore();
@@ -1176,7 +1185,7 @@ function goal(team){
   G.setPiece=null; G.gkHold=null; G.ctrl=null;
   const b=G.ball; b.shot=false; b.passTo=null;
   G.goalNet={team, t:1.15};
-  G.freeze=1.25; G.banner='GOAL!'; G.bannerT=1.25; G.bannerDur=1.25;
+  spawnConfetti(team); G.freeze=1.25; G.banner='GOAL!'; G.bannerT=1.25; G.bannerDur=1.25;
   initAudio();beep(988,0.15);beep(1319,0.3,0.15);
   if(G.phase==='golden'){ G.goalNet=null; finishMatch(); }
 }
@@ -2382,7 +2391,7 @@ function doSub(outTok,inTok){
     const sx=out.x,sy=out.y;
     inn.x=sx;inn.y=sy;inn.z=0;inn.vx=0;inn.vy=0;inn.vz=0;inn.maxSt=100;inn.st=100;inn.exhausted=false;inn.sprint=false;inn.buffUntil=0;inn.buffBonus=0;inn.buffTier=0;inn.buffMult=1;
     inn.role=out.role; inn.slotI=out.slotI;
-    say(inn,'들어갑니다!',2.5); say(out,'수고했습니다',2);
+    inn.enterT=absT; say(inn,'들어갑니다!',2.5); say(out,'수고했습니다',2);
     toast(`교체 완료: ${out.name} → ${inn.name}`);
     if(G.marks[out.num]){delete G.marks[out.num];}
   }else toast('벤치 선수를 넣어주세요');
@@ -3745,6 +3754,12 @@ function render(){
       ctx.drawImage(spr,sx,dy,dw,dh);
     }
   }
+
+  for(const p of onField()){ if(p.enterT&&absT-p.enterT<2.5){const px=fieldToPx(p.x,p.y);const a=1-(absT-p.enterT)/2.5;
+    ctx.save();ctx.globalAlpha=a;ctx.strokeStyle='#7CFC4D';ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(px.x,px.y,(14+Math.sin(absT*8)*2)*sprScale,6*sprScale,0,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#7CFC4D';ctx.font='bold '+Math.max(10,Math.round(11*sprScale))+'px sans-serif';ctx.textAlign='center';
+    ctx.fillText('IN ▲',px.x,px.y-34*sprScale);ctx.restore();}}
   // overlays: stamina bar, buff tag, name, bubbles — all offsets scale with dh so they stay above the head
   for(const p of onField()){
     const px=fieldToPx(p.x,p.y);
@@ -3824,11 +3839,19 @@ function render(){
     ctx.fillStyle='#0d2014'; ctx.fillText(p.bubble,bx+padX,by+bh/2+0.5);
     ctx.textAlign='center';
   }
+
+  if(confetti.length){
+    confetti=confetti.filter(c=>absT-c.t0<2.2);
+    for(const c of confetti){const age=absT-c.t0;const x=(c.x+c.vx*age)*w, y=(c.y+c.vy*age+0.12*age*age)*h;
+      ctx.save();ctx.translate(x,y);ctx.rotate(c.r+c.vr*age);ctx.globalAlpha=Math.max(0,1-age/2.2);
+      ctx.fillStyle=c.c;ctx.fillRect(-4,-2,8,4);ctx.restore();}
+  }
   if(G.banner){
     // 골 배너 묶음5 + 묶음13: 종류별 색·등장 팝·퇴장 페이드·작은 화면 크기 보정
     const isGoal=G.banner.indexOf('GOAL')>=0;
     const isFoul=G.banner.indexOf('파울')>=0;
     const isPost=G.banner.indexOf('골대')>=0||G.banner.indexOf('크로스바')>=0;
+    const isCorner=G.banner.indexOf('코너킥')>=0, isKick=G.banner.indexOf('킥인')>=0||G.banner.indexOf('골킥')>=0||G.banner.indexOf('킥오프')>=0;
     const bfs=Math.round(Math.min(isGoal?54:30, w*(isGoal?0.11:0.075)));
     const dur=G.bannerDur||1.2, age=dur-G.bannerT;
     const pop=age<0.18?0.8+0.2*(age/0.18):1;
@@ -3838,11 +3861,11 @@ function render(){
     ctx.translate(w/2,h*0.42); ctx.scale(pop,pop); ctx.translate(-w/2,-h*0.42);
     ctx.font='bold '+bfs+'px Black Han Sans, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     const btw=ctx.measureText(G.banner).width, bpad=isGoal?34:22, bh2=bfs+22;
-    ctx.fillStyle=isGoal?'rgba(20,60,28,0.85)':isFoul?'rgba(70,18,18,0.85)':'rgba(6,18,11,0.8)';
+    ctx.fillStyle=isGoal?'rgba(20,60,28,0.85)':isFoul?'rgba(70,18,18,0.85)':isCorner?'rgba(60,44,8,0.85)':isKick?'rgba(14,40,64,0.85)':'rgba(6,18,11,0.8)';
     rrect(w/2-btw/2-bpad,h*0.42-bh2/2,btw+bpad*2,bh2,14); ctx.fill();
     ctx.strokeStyle=isGoal?'rgba(124,252,77,0.95)':isFoul?'rgba(245,91,91,0.9)':isPost?'rgba(255,179,94,0.9)':'rgba(255,212,94,0.8)'; ctx.lineWidth=2; ctx.stroke();
     ctx.lineWidth=5; ctx.strokeStyle='rgba(0,0,0,0.65)'; ctx.strokeText(G.banner,w/2,h*0.42);
-    ctx.fillStyle=isGoal?'#a6ff7a':isFoul?'#ffb1b1':isPost?'#ffc98a':'rgba(255,212,94,0.98)';
+    ctx.fillStyle=isGoal?'#a6ff7a':isFoul?'#ffb1b1':isPost?'#ffc98a':isCorner?'#ffe27a':isKick?'#a8d8ff':'rgba(255,212,94,0.98)';
     ctx.fillText(G.banner,w/2,h*0.42);
     ctx.restore();
   }
