@@ -1959,8 +1959,10 @@ function parseAndRun(raw){
   const run=(fn,desc)=>{fn();acted.push(desc);};
   if(/벌려|사이드|넓/.test(t)) run(()=>{G.tactic.width=1;syncTactics();},'폭 넓게');
   if(/좁혀|압축|좁게/.test(t)) run(()=>{G.tactic.width=-1;syncTactics();},'폭 좁게');
-  if(/올려|업/.test(t)&&/라인/.test(t)) run(()=>{G.tactic.line=clamp(G.tactic.line+1,-1,1);syncTactics();},'라인 업');
-  if(/내려|다운/.test(t)&&/라인/.test(t)) run(()=>{G.tactic.line=clamp(G.tactic.line-1,-1,1);syncTactics();},'라인 다운');
+  const lineUpCmd=/라인\s*업(?![가-힣])/.test(t)||(/라인/.test(t)&&/올려|올리|올림/.test(t));
+  const lineDnCmd=/라인\s*다운(?![가-힣])/.test(t)||(/라인/.test(t)&&/내려|내리|내림/.test(t));
+  if(lineUpCmd) run(()=>{G.tactic.line=clamp(G.tactic.line+1,-1,1);syncTactics();},'라인 업');
+  else if(lineDnCmd) run(()=>{G.tactic.line=clamp(G.tactic.line-1,-1,1);syncTactics();},'라인 다운');
   if(/압박|프레싱/.test(t)){ const np=G.tactic.press>0?0:1; G.tactic.press=np; syncTactics(); acted.push(np?'전방 압박':'압박 해제'); }
   if(/원터치/.test(t)) run(()=>{G.tactic.onetouch=!G.tactic.onetouch;syncTactics();},'원터치 전환');
   if(/시간|볼키/.test(t)&&/끌/.test(t)) run(()=>{G.tactic.timekill=!G.tactic.timekill;syncTactics();},'시간 끌기');
@@ -2491,6 +2493,12 @@ const VOICE_CMD_LEX=[
   {canon:'수비 집중', keys:['수비 집중','수비집중','수비해','수비해요','수비해줘','막아','막아줘','막아라','내려와','내려와요','지켜','지켜라','지켜줘'], fuzzy:[['막아',1],['지켜',1],['내려와',1],['수비해',1]]},
   {canon:'전방 압박', keys:['전방 압박','전방압박','압박해','압박해요','압박','프레스','붙어','붙어라','붙어요'], fuzzy:[['압박',1],['프레스',2],['붙어',1]]},
   {canon:'지연 수비', keys:['지연 수비','지연수비','지연','지연해','지연해요','천천히','늦춰','늦춰줘','기다려','기다려줘','기다려요'], fuzzy:[['지연',1],['천천히',2],['기다려',1],['늦춰',1]]},
+  {canon:'라인 업', keys:['라인 업','라인업','라인업해','라인업해줘','라인 올리기','라인 올리','라인 올려','라인 올려요','라인 올려줘','라인 올려라','라인 업해','라인 업해줘'], fuzzy:[]},
+  {canon:'라인 다운', keys:['라인 다운','라인다운','라인다운해','라인 다운해','라인 다운해줘','라인 내리기','라인 내리','라인 내려','라인 내려요','라인 내려줘','라인 내려라'], fuzzy:[]},
+  {canon:'폭 넓게', keys:['폭 넓게','폭넓게','넓게','넓혀','넓혀줘','벌려','벌려줘','사이드','사이드로','사이드로 벌려'], fuzzy:[['넓게',1],['벌려',1],['사이드',1]]},
+  {canon:'폭 좁게', keys:['폭 좁게','폭좁게','좁게','좁혀','좁혀줘','압축','압축해'], fuzzy:[['좁게',1],['좁혀',1],['압축',1]]},
+  {canon:'원터치', keys:['원터치','원터치로','원터치 패스'], fuzzy:[['원터치',1]]},
+  {canon:'시간 끌기', keys:['시간 끌기','시간끌기','시간 끌어','시간끌어','시간 끌어요','시간 끌어줘'], fuzzy:[['시간끌기',1]]},
   {canon:'칭찬', keys:['칭찬','칭찬해','잘했어','잘했어요','잘했','잘한다','나이스','굿','좋아','좋아요','훌륭','멋있','최고','굿잡'], fuzzy:[['칭찬',1],['나이스',2],['잘했어',1],['훌륭',1]]},
   {canon:'질책', keys:['질책','질책해','정신차려','정신 차려','정신','뭐해','뭐하','뭐해요','똑바로','분발','분발해','제대로','제대로 해','제대로해','혼나','어이','왜그래'], fuzzy:[['질책',1],['분발',1],['똑바로',2],['정신차려',2]]}
 ];
@@ -2566,6 +2574,51 @@ function normalizeVoicePositions(t){
   }
   return parts.join(' ');
 }
+/* 라인 올리기/내리기 발화 보정 — "라인 올리기"·"라인 올려"·"라인업"·"라임 올려"·"나인 업" → '라인 업' / '라인 다운'
+   토큰 '올려'/'내려'가 명령 유사도 스냅에서 '패스'/'슛'으로 오인식되는 것도 이 단계에서 먼저 잡는다. */
+function voiceLineWord(tok){
+  if(!tok) return false;
+  const raw=String(tok).replace(/[,.!?~]+$/,'');
+  const isLine=x=>x==='라인'||(x.length===2&&jamoDist(x,'라인')<=1);   // 라임·나인·라이 등 자모 1개 오인식
+  return isLine(raw)||isLine(raw.replace(/(으로|을|를|이|가|은|는|도|로|의)$/,''));
+}
+function voiceLineDir(tok){
+  if(!tok) return 0;
+  const x=String(tok).replace(/[,.!?~]+$/,'');
+  const m=x.match(/^(올려|올리|업|내려|내리|다운)(?:해줘|해주세요|해요|해라|해|줘요|줘|요|라|봐|까|세요|주세요|줄래|줄까|놔|놓고|놓아|기|으로|고)?$/);
+  if(m) return (m[1]==='올려'||m[1]==='올리'||m[1]==='업')?1:-1;
+  if(x==='올림'||x==='올린다'||x==='위로') return 1;
+  if(x==='내림'||x==='내린다'||x==='아래로') return -1;
+  if(x.length>=2&&x.length<=3){
+    if(jamoDist(x,'올려')<=1||jamoDist(x,'올리')<=1) return 1;
+    if(jamoDist(x,'내려')<=1||jamoDist(x,'내리')<=1) return -1;
+  }
+  return 0;
+}
+function normalizeVoiceLineTactic(t,hold){
+  const parts=t.split(' '), out=[];
+  for(let i=0;i<parts.length;i++){
+    const tok=parts[i];
+    if(!tok||tok.indexOf('\uE000')>=0){ out.push(tok); continue; }
+    // 한 토큰으로 붙어 들어온 형태: 라인업·라인올려·라인내리기·라인다운해 …
+    if(tok.length>=3){
+      const pre=tok.slice(0,2), rest=tok.slice(2);
+      if(pre==='라인'||jamoDist(pre,'라인')<=1){
+        const dir=voiceLineDir(rest);
+        if(dir){ out.push(hold(dir>0?'라인 업':'라인 다운')); continue; }
+      }
+    }
+    // 두 토큰: [라인] [올려] (사이에 '좀'·'더'·'살짝' 하나 허용)
+    if(voiceLineWord(tok)){
+      let j=i+1;
+      if(parts[j]&&/^(좀|더|살짝)$/.test(parts[j])) j++;
+      const dir=voiceLineDir(parts[j]);
+      if(dir){ out.push(hold(dir>0?'라인 업':'라인 다운')); i=j; continue; }
+    }
+    out.push(tok);
+  }
+  return out.join(' ');
+}
 function normalizeVoiceText(raw){
   let t=String(raw||'').trim().replace(/[.!?。！？]+$/,'').replace(/\s+/g,' ').trim();
   if(!t) return '';
@@ -2574,6 +2627,7 @@ function normalizeVoiceText(raw){
   const held=[];
   const hold=s=>{ held.push(s); return '\uE000'+(held.length-1)+'\uE001'; };
   t=normalizeVoicePlayerNames(t);                // '강태양쏴' 분리·이름 자모 스냅을 먼저
+  if(!isSub) t=normalizeVoiceLineTactic(t,hold); // '라인 올려'의 '올려'가 '패스'로 오스냅되지 않게 먼저 처리
   if(!isSub) t=normalizeVoiceCommandTokens(t,hold);
   if(!isSub) t=normalizeVoicePositions(t);
   t=t.replace(/\uE000(\d+)\uE001/g,(m,i)=>held[+i]||m);
@@ -2636,7 +2690,7 @@ function voiceParsePureSubject(raw){
 }
 function voiceIsTeamTactic(t){
   if(/벌려|사이드|넓|좁혀|압축|좁게/.test(t)) return true;
-  if(/라인/.test(t)&&/올려|업|내려|다운/.test(t)) return true;
+  if(/라인/.test(t)&&/올려|올리|업|내려|내리|다운/.test(t)) return true;
   if(/압박|프레싱/.test(t)) return true;
   if(/원터치/.test(t)) return true;
   if(/(시간|볼키)/.test(t)&&/끌/.test(t)) return true;
