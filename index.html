@@ -3302,12 +3302,18 @@ function makePlayerSprite(team,num,role,pose){
   // shorts
   R(5,18,10,3,short);
   if(pose===1||pose===2){ R(5,20,3,1,short); R(12,20,3,1,short); }
-  // torso + sleeves
+  // torso + sleeves (유니폼 디테일 묶음6: 세로 스트라이프·칼라·소매끝·바지선)
   R(5,9,10,9,shirt);
+  if(role!=='GK'){ R(7,10,1,7,dark); R(12,10,1,7,dark); }
   R(5,9,10,1,dark);
+  R(8,9,4,1,'#ffffff'); // collar
+  R(5,17,10,1,dark); // hem
+  R(5,18,10,1,'#ffffff'); // shorts waistband
   if(pose===3){ R(3,5,2,5,dark); R(15,5,2,5,dark); R(3,4,2,1,skin); R(15,4,2,1,skin); }
   else if(pose===4){ R(3,10,2,4,dark); R(15,8,2,4,dark); R(15,7,2,1,skin); }
   else { R(3,9,2,4,dark); R(15,9,2,4,dark); R(3,13,2,1,skin); R(15,13,2,1,skin); }
+  if(pose!==3){ R(3,12,2,1,'#ffffff'); R(15,12,2,1,'#ffffff'); } // sleeve cuffs
+  R(6,24,3,1,team==='B'?'#5dbcff':'#ff8080'); R(11,24,3,1,team==='B'?'#5dbcff':'#ff8080'); // sock stripe
   // shirt number (3x5 pixel digits)
   const str=String(num); const nw=str.length*3+(str.length-1)*1;
   let nx=Math.floor((W-nw)/2); const ny=11;
