@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  보이스 감독 — 6대6 터치·음성 지휘 축구 (2.5D 물리 + 도트 · 키보드 없는 지휘부 UI)
+  보이스 감독 — 11대11 터치·음성 지휘 축구 (2.5D 물리 + 도트 · 키보드 없는 지휘부 UI)
   look: 야간 경기장. 바탕은 조명 받아 어둡게 물든 잔디 초록(#0c1a12), 칠크 흰 라인과 점수판이 그 위에 놓인다.
   물리: 공·선수 모두 (x,y,z) + 속도(vx,vy,vz) 원형 강체. ball.owner(자석) 없음 — 발밑 충격량·충돌로만 공이 움직인다.
 -->
@@ -120,10 +120,10 @@
   #cdTag{flex:0 0 auto; font-size:10px; color:var(--dim); font-family:'Barlow Condensed','Pretendard',sans-serif; white-space:nowrap;}
   #cdTag.on{color:var(--gold);}
   #stagebody{flex:1 1 auto; min-height:0; min-width:0; overflow:hidden;}
-  /* ── 1단계: 주어 선택 그리드 (전체 + 포지션 그룹 3종 + 출장 선수 6명) ── */
+  /* ── 1단계: 주어 선택 그리드 (전체 + 포지션 그룹 3종 + 출장 선수 11명) ── */
   .sgrid{
-    display:grid; grid-template-columns:repeat(6, minmax(0,1fr));
-    grid-template-rows:clamp(28px, calc(var(--appH,390px) * .085), 46px) clamp(24px, calc(var(--appH,390px) * .078), 42px) repeat(3, clamp(30px, calc(var(--appH,390px) * .115), 82px));
+    display:grid; grid-template-columns:repeat(12, minmax(0,1fr));
+    grid-template-rows:clamp(24px, calc(var(--appH,390px) * .068), 44px) clamp(22px, calc(var(--appH,390px) * .062), 40px) repeat(4, clamp(26px, calc(var(--appH,390px) * .091), 56px));
     gap:clamp(3px, calc(var(--appH,390px) * .008), 6px); min-width:0; align-content:start;
   }
   .sbtn{
@@ -139,19 +139,19 @@
   .sbtn.all{grid-column:1 / -1; flex-direction:row; align-items:center; justify-content:space-between; background:rgba(22,40,30,.66); border-color:rgba(120,175,140,.32);}
   .sbtn.all .sname{font-size:clamp(12px, calc(var(--appH,390px) * .034), 15px); font-weight:800;}
   .sbtn.all .sdesc{flex:0 0 auto; font-size:clamp(9px, calc(var(--appH,390px) * .024), 11px); color:var(--dim);}
-  .sbtn.pl{grid-column:span 3;}
+  .sbtn.pl{grid-column:span 4; padding:clamp(2px, calc(var(--appH,390px) * .008), 6px) clamp(3px, calc(var(--appH,390px) * .009), 5px);}
   .sbtn.grp{
-    grid-column:span 2; flex-direction:column; align-items:flex-start; justify-content:center;
+    grid-column:span 4; flex-direction:column; align-items:flex-start; justify-content:center;
     gap:0; background:rgba(28,52,39,.68); border-color:rgba(125,180,145,.34);
-    padding:clamp(2px, calc(var(--appH,390px) * .008), 6px) clamp(4px, calc(var(--appH,390px) * .012), 8px);
+    padding:1px clamp(3px, calc(var(--appH,390px) * .01), 7px);
   }
-  .sbtn.grp .gname{display:block; max-width:100%; font-size:clamp(10px, calc(var(--appH,390px) * .028), 13px); font-weight:800; line-height:1.12; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .sbtn.grp .gnum{display:block; max-width:100%; font-family:'Barlow Condensed','Pretendard',sans-serif; font-size:clamp(9px, calc(var(--appH,390px) * .024), 11.5px); font-weight:700; line-height:1.1; color:var(--gold); letter-spacing:.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sbtn.grp .gname{display:block; max-width:100%; font-size:clamp(9px, calc(var(--appH,390px) * .0255), 12px); font-weight:800; line-height:1.12; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sbtn.grp .gnum{display:block; max-width:100%; font-family:'Barlow Condensed','Pretendard',sans-serif; font-size:clamp(7.5px, calc(var(--appH,390px) * .0205), 10px); font-weight:700; line-height:1.1; color:var(--gold); letter-spacing:.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .sbtn .stop{display:flex; align-items:baseline; gap:3px; min-width:0; white-space:nowrap; overflow:hidden;}
-  .sbtn .snum{flex:0 0 auto; font-family:'Barlow Condensed','Pretendard',sans-serif; font-size:clamp(12px, calc(var(--appH,390px) * .036), 17px); font-weight:800; line-height:1; color:var(--gold);}
-  .sbtn .snm{flex:0 1 auto; min-width:0; font-size:clamp(11px, calc(var(--appH,390px) * .031), 14px); font-weight:800; line-height:1.1; overflow:hidden; text-overflow:ellipsis;}
-  .sbtn .srole{flex:0 0 auto; font-size:clamp(8.5px, calc(var(--appH,390px) * .022), 10.5px); line-height:1.25; color:var(--dim); border:1px solid rgba(150,200,170,.24); border-radius:6px; padding:0 3px;}
-  .sbtn .sstat{display:flex; align-items:center; gap:3px; min-width:0; font-size:clamp(8px, calc(var(--appH,390px) * .021), 10px); line-height:1; color:var(--dim); white-space:nowrap; overflow:hidden;}
+  .sbtn .snum{flex:0 0 auto; font-family:'Barlow Condensed','Pretendard',sans-serif; font-size:clamp(12px, calc(var(--appH,390px) * .035), 16px); font-weight:800; line-height:1; color:var(--gold);}
+  .sbtn .snm{flex:0 1 auto; min-width:0; font-size:clamp(10.5px, calc(var(--appH,390px) * .029), 12.5px); font-weight:800; line-height:1.1; overflow:hidden; text-overflow:ellipsis;}
+  .sbtn .srole{flex:0 0 auto; font-size:clamp(7.5px, calc(var(--appH,390px) * .019), 9.5px); line-height:1.15; color:var(--dim); border:1px solid rgba(150,200,170,.24); border-radius:5px; padding:0 2px;}
+  .sbtn .sstat{display:flex; align-items:center; gap:2px; min-width:0; font-size:clamp(8px, calc(var(--appH,390px) * .021), 10px); line-height:1; color:var(--dim); white-space:nowrap; overflow:hidden;}
   .sbtn .stbar{flex:1 1 auto; min-width:0; height:4px; background:rgba(5,12,8,.8); border-radius:2px; overflow:hidden; display:block;}
   .sbtn .stbar b{display:block; height:100%; width:100%; background:#7ddc9a; border-radius:2px;}
   .sbtn .stval{flex:0 0 auto; font-family:'Barlow Condensed','Pretendard',sans-serif; font-style:normal; min-width:16px; text-align:right;}
@@ -160,8 +160,9 @@
   .cgrid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:clamp(3px, calc(var(--appH,390px) * .009), 6px); min-width:0; align-content:start;}
   .cgrid.team{grid-auto-rows:clamp(30px, calc(var(--appH,390px) * .1), 62px);}
   .cgrid.solo,.cgrid.grp{grid-auto-rows:clamp(34px, calc(var(--appH,390px) * .105), 68px);}
-  .cgrid.opp{grid-auto-rows:clamp(38px, calc(var(--appH,390px) * .115), 68px);}
-  .cgrid.bench{grid-auto-rows:clamp(42px, calc(var(--appH,390px) * .125), 68px);}
+  .cgrid.opp{grid-template-columns:repeat(3, minmax(0,1fr)); grid-auto-rows:clamp(30px, calc(var(--appH,390px) * .088), 54px);}
+  .cgrid.opp .cbtn{font-size:clamp(9.5px, calc(var(--appH,390px) * .026), 12px); padding:0 1px;}
+  .cgrid.bench{grid-auto-rows:clamp(34px, calc(var(--appH,390px) * .105), 60px);}
   .cbtn{
     min-width:0; min-height:0; width:100%;
     background:rgba(24,44,33,.72); border:1px solid rgba(150,200,170,.24); color:var(--ink);
@@ -239,7 +240,7 @@
     <canvas id="cv"></canvas>
     <div class="overlay" id="ovReady">
       <p class="ov-title">보이스 감독</p>
-      <p class="ov-sub">6대6 · 전반 90초 + 후반 90초
+      <p class="ov-sub">11대11 (4-4-2) · 전반 90초 + 후반 90초
 주어 선택 → 명령 버튼 자동 전환 (지목 6초 버프 · 콜 쿨타임 6초)
 전체 = 팀 전술 · 수비수·미드·공격수 = 라인 전체 지시
 선수 = 개별 지시 · 대인마크 · 교체
@@ -317,7 +318,9 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
 
 /* ================= world & 2.5D physics constants ================= */
-const FW=200, FH=100, CAM_M=8;                 // horizontal virtual pitch: x 0..200 (left goal line .. right), y 0..100 (touchlines)
+const FW=300, FH=100, CAM_M=8;                 // horizontal virtual pitch: x 0..300 (left goal line .. right, 11v11), y 0..100 (touchlines)
+const PEN_D=30, PEN_W=26, SIX_D=11, SIX_W=14, PEN_SPOT=18; // 11v11 box markings: depth / half-width, six-yard, penalty spot
+const DEF_THIRD=FW*0.34, PRESS_ZONE=FW*0.44, MID_ZONE=FW*0.5; // x-bands: our defensive third, squeeze start line (defensive ~44%)
 const GOAL_Y1=38, GOAL_Y2=62, H_GOAL=5.0, R_POST=0.7, NET_D=4.6;
 const R_BALL=0.7, R_PLAYER=2.2, H_PLAYER=3.4;  // z = height above the grass (0 = resting on the pitch)
 const G_BALL=32, REST_GROUND=0.56, AIR_DRAG=0.22, ROLL_FRIC=0.95;
@@ -342,13 +345,19 @@ const blue=[
   P(1,'김도율','GK',[55,70,40,82],'모범생'),
   P(2,'박지후','DF',[70,72,50,74],'모범생'),
   P(3,'이준서','DF',[76,60,55,80],'투지형'),
-  P(4,'최민석','MF',[74,80,70,58],'독불장군'),
-  P(5,'정하늘','MF',[72,84,62,60],'유리멘탈'),
-  P(9,'강태양','FW',[85,66,84,45],'독불장군'),
-  P(7,'서철수','MF',[70,78,58,62],'모범생'),   // bench
-  P(11,'강민호','FW',[82,64,78,42],'유리멘탈') // bench
+  P(4,'한승우','DF',[72,68,48,78],'모범생'),
+  P(5,'조성민','DF',[68,64,46,76],'모범생'),
+  P(6,'최민석','MF',[74,80,70,58],'독불장군'),
+  P(7,'정하늘','MF',[72,84,62,60],'유리멘탈'),
+  P(8,'윤재민','MF',[72,78,64,60],'모범생'),
+  P(9,'배도현','MF',[70,74,60,62],'투지형'),
+  P(10,'강태양','FW',[85,66,84,45],'독불장군'),
+  P(11,'서철수','FW',[78,70,76,48],'모범생'),
+  P(12,'강민호','FW',[82,64,78,42],'유리멘탈'),   // bench
+  P(13,'임하준','DF',[70,62,46,74],'모범생'),     // bench
+  P(14,'문시우','MF',[72,76,58,60],'투지형')      // bench
 ];
-const redNames={1:'오세림',2:'나도윤',3:'고익현',8:'유정식',10:'문성렬',11:'하재구'};
+const redNames={1:'오세림',2:'나도윤',3:'고익현',4:'안재혁',5:'류승민',6:'임태윤',7:'윤도경',8:'유정식',9:'정우진',10:'문성렬',11:'하재구'};
 function mkRed(num,role,base){return{num,name:redNames[num],role,per:'모범생',team:'R',
   spd:base[0],pass:base[1],shoot:base[2],def:base[3],
   st:100,maxSt:100,sprint:false,sprintCtx:'idle',exhausted:false,mental:100,x:0,y:0,z:0,vx:0,vy:0,vz:0,dvx:0,dvy:0,
@@ -358,15 +367,21 @@ function mkRed(num,role,base){return{num,name:redNames[num],role,per:'모범생'
 const red=[
   mkRed(1,'GK',[55,70,40,80]),
   mkRed(2,'DF',[72,70,50,76]),
-  mkRed(3,'DF',[74,62,52,78]),
+  mkRed(3,'DF',[74,64,52,78]),
+  mkRed(4,'DF',[72,66,48,77]),
+  mkRed(5,'DF',[70,64,50,75]),
+  mkRed(6,'MF',[75,80,68,58]),
+  mkRed(7,'MF',[73,78,64,58]),
   mkRed(8,'MF',[75,80,68,58]),
+  mkRed(9,'FW',[82,66,80,46]),
   mkRed(10,'MF',[76,82,72,56]),
   mkRed(11,'FW',[83,66,82,46])
 ];
 const all=()=>blue.concat(red);
 const onField=()=>all().filter(p=>p.on!==false);
 const onFieldBlue=()=>blue.filter(p=>p.on);
-blue.forEach(p=>p.on=true); blue[6].on=false; blue[7].on=false; // bench 7, 11
+blue.forEach(p=>p.on=p.num<=11); // starters 1~11, bench 12~14
+red.forEach(p=>p.on=true);
 
 /* ================= game state ================= */
 const G={
@@ -422,20 +437,29 @@ function syncDiffUI(){
 })();
 
 /* ================= formation ================= */
-// x is measured from the left goal line: blue defends x=0, attacks towards x=200; red defends x=200
+// x is measured from the left goal line: blue defends x=0, attacks towards x=FW=300; red defends x=FW
+// 11v11 4-4-2: GK 1 · DF 4 · MF 4 · FW 2. y slots run from the left/top touchline (low y) to the right/bottom.
+const FORM_Y={GK:[50], DF:[22,42,58,78], MF:[18,41,59,82], FW:[42,58]};
+const LINE_X={GK:9, DF:78, MF:140, FW:192};
 function baseSlot(p){
   const bl=p.team==='B';
-  let x,y;
-  switch(p.role){
-    case 'GK': x=7;  y=50; break;
-    case 'DF': x=52; y=p.slotI===0?28:72; break;
-    case 'MF': x=94; y=p.slotI===0?30:70; break;
-    case 'FW': x=128; y=50; break;
-  }
-  return bl?{x,y}:{x:FW-x,y:FH-y};
+  const xs=LINE_X[p.role]!=null?LINE_X[p.role]:78;
+  const ys=FORM_Y[p.role]||[50];
+  let y=ys[clamp(p.slotI||0,0,ys.length-1)];
+  if(p.role==='GK') y=50;
+  return bl?{x:xs,y}:{x:FW-xs,y:FH-y};
 }
-blue[1].slotI=0;blue[2].slotI=1;blue[3].slotI=0;blue[4].slotI=1;
-red[1].slotI=0;red[2].slotI=1;red[3].slotI=0;red[4].slotI=1;
+function slotYSign(p){ // -1: left/top side of the formation · +1: right/bottom side
+  const ys=FORM_Y[p.role]||[50];
+  const y=p.role==='GK'?50:ys[clamp(p.slotI||0,0,ys.length-1)];
+  return y<50?-1:1;
+}
+function assignSlots(team){
+  for(const role of ['DF','MF','FW']){
+    team.filter(q=>q.on&&q.role===role).forEach((q,i)=>{ q.slotI=i; });
+  }
+}
+assignSlots(blue); assignSlots(red);
 
 function placeFormation(){
   for(const p of onField()){
@@ -449,11 +473,11 @@ function targetPos(p){
   let x=b.x, y=b.y;
   const follow = p.role==='GK'?4 : p.role==='DF'?16 : p.role==='MF'?26 : 30;
   y += (ball.y-50)*0.35*(p.role==='GK'?0:1);
-  x += (ball.x-100)*(follow/30);
-  if(bl && p.role!=='GK'){ x += G.tactic.line*11; }
+  x += (ball.x-FW/2)*(follow/30);
+  if(bl && p.role!=='GK'){ x += G.tactic.line*16; }
   const w=G.tactic.width;
   if(bl && p.role!=='GK'){ y = 50 + (y-50)*(1+w*0.35); }
-  if(p.boxMode && bl && p.role!=='GK'){ x=clamp(x,160,192); y=clamp(y,32,68); }
+  if(p.boxMode && bl && p.role!=='GK'){ x=clamp(x,FW-60,FW-12); y=clamp(y,32,68); }
   return {x:clamp(x,3,FW-3), y:clamp(y,4,FH-4)};
 }
 
@@ -465,10 +489,10 @@ function stFrac(p){ return clamp(p.st/Math.max(1,p.maxSt),0,1); } // current sta
 /* ── 지목 버프: 대상 수에 따른 차등 스탯 가산 (+10 빨강 / +5 노랑 / +2 초록) ── */
 const BUFF_TIER={
   1:{bonus:10, color:'#ff5b5b', rgb:'255,91,91'},   // 1명 지목 — 빨강 오로라
-  2:{bonus:5,  color:'#ffd45e', rgb:'255,212,94'},   // 2~3명 지목 — 노랑 오로라
-  3:{bonus:2,  color:'#6fe38a', rgb:'111,227,138'}   // 전체/4명 이상 — 초록 오로라
+  2:{bonus:5,  color:'#ffd45e', rgb:'255,212,94'},   // 2~4명 지목 — 노랑 오로라
+  3:{bonus:2,  color:'#6fe38a', rgb:'111,227,138'}   // 5명 이상·전체/포지션 그룹(4명) — 초록 오로라
 };
-function buffTierCount(n){ return n<=1?1:n<=3?2:3; }
+function buffTierCount(n){ return n<=1?1:n<=4?2:3; }
 function buffActive(p){ return p.buffUntil>absT; }
 function buffCol(p){ const t=BUFF_TIER[p.buffTier||1]||BUFF_TIER[1]; return t; }
 function effStat(p,key){ return p[key]+(p.team==='R'?G.diffDelta:0)+(buffActive(p)?(p.buffBonus||0):0); } // 상대 팀은 난이도 보정치(G.diffDelta) + 버프 중이면 spd·pass·shoot·def에 가산값 적용 (원본 p[key]는 건드리지 않아 중복 누적 없음)
@@ -479,7 +503,7 @@ function setBuff(p,tier,kind,mult){
 }
 function speedOf(p){
   const stF=0.6+0.4*stFrac(p), menF=p.team==='B'?(0.8+0.2*(p.mental/100)):1;
-  return 18.5*effStat(p,'spd')/75*stF*menF*buffMul(p);
+  return 22.5*effStat(p,'spd')/75*stF*menF*buffMul(p); // 11v11 300m pitch: pace scaled up so the 3-minute match keeps its tempo
 }
 function acc(p,base){ // accuracy multiplier
   let m=base*(0.7+0.3*(p.mental/100))*(0.75+0.25*stFrac(p));
@@ -588,9 +612,9 @@ function forwardBlocked(p){
   for(const q of onField()){
     if(q.team===p.team||q.role==='GK') continue; // keepers stay out of the lane check
     const dx=(q.x-b.x)*dir;
-    if(dx<-1||dx>32) continue;              // behind the ball or too far away to block the advance
+    if(dx<-1||dx>48) continue;              // behind the ball or too far away to block the advance
     const dy=Math.abs(q.y-b.y);
-    if(dy<3.0+Math.max(0,dx)*0.34) return true; // standing in the widening lane toward goal
+    if(dy<3.0+Math.max(0,dx)*0.226) return true; // standing in the widening lane toward goal
   }
   return false;
 }
@@ -613,7 +637,7 @@ function laneBlockers(p,tx,ty,laneW){
   return n;
 }
 function openSpaceAt(p,x,y){
-  let md=40;
+  let md=60;
   for(const q of onField()){
     if(q.team===p.team) continue;
     const d=Math.hypot(q.x-x,q.y-y);
@@ -633,11 +657,11 @@ function nearestOppDistTo(m){
 // open grass in front of a mate toward the opponent goal (how viable a through ball into his run is)
 function spaceAheadOf(m){
   const dir=atkDirOf(m.team);
-  let room=30;
+  let room=45;
   for(const q of onField()){
     if(q.team===m.team) continue;
     const ahead=(q.x-m.x)*dir;
-    if(ahead>-2&&ahead<20&&Math.abs(q.y-m.y)<10) room=Math.min(room,Math.max(0,ahead));
+    if(ahead>-3&&ahead<30&&Math.abs(q.y-m.y)<10) room=Math.min(room,Math.max(0,ahead));
   }
   return room;
 }
@@ -663,16 +687,16 @@ function shotEval(p){
     }
     const wideAng=Math.abs(ty-50)/12;              // 0 centre .. ~1 corner
     const offLine=Math.abs(gx-b.x);
-    let sc=-blocked*10-gkCov*5.5+wideAng*(offLine>14?1.5:0.5)-wideAng*wideAng*0.5;
+    let sc=-blocked*10-gkCov*5.5+wideAng*(offLine>21?1.5:0.5)-wideAng*wideAng*0.5;
     if(sc>bestSc){bestSc=sc;bestY=ty;}
   }
-  const blockers=Math.min(3,laneBlockers(p,gx,bestY,2.8));
+  const blockers=Math.min(3,laneBlockers(p,gx,bestY,2.2));
   const a1=Math.atan2(GOAL_Y1-b.y,gx-b.x), a2=Math.atan2(GOAL_Y2-b.y,gx-b.x);
   let ang=Math.abs(a2-a1); if(ang>Math.PI) ang=2*Math.PI-ang;
   const central=clamp(1-Math.abs(b.y-50)/46,0,1);
-  const distQ=clamp(1-(dGoal-8)/42,0,1);
+  const distQ=clamp(1-(dGoal-10)/54,0,1);
   const angQ=clamp(ang/0.52,0,1);
-  let quality=clamp(distQ*0.55+central*0.15+angQ*0.35-blockers*0.34,0,1);
+  let quality=clamp(distQ*0.55+central*0.15+angQ*0.35-blockers*0.26,0,1);
   return {dGoal,blockers,quality,aimY:bestY,ang,gk,gx};
 }
 function evalPassOptions(p,opts){
@@ -687,24 +711,25 @@ function evalPassOptions(p,opts){
   const buffed=p.buffUntil>absT;
   const res=[];
   for(const m of list){
-    const d=Math.hypot(m.x-b.x,m.y-b.y); if(d<4||d>72)continue;
+    const d=Math.hypot(m.x-b.x,m.y-b.y); if(d<6||d>108)continue;
     const fwd=(m.x-b.x)*dir;
     if(!allowBack && fwd<-1.5) continue;   // front is open: never play it backward
     const open=Math.min(16,nearestOppDistTo(m));
     const blocked=laneBlockers(p,m.x,m.y,2.8);
     const room=spaceAheadOf(m);
     // through ball: a forward mate with clear grass ahead of him and an unblocked lane into it
-    const lead=clamp(5+Math.max(0,m.vx*dir)*0.25,5,10);
-    const lx=clamp(m.x+dir*lead,3,FW-3), ly=clamp(m.y+m.vy*0.2,4,FH-4);
-    const through = fwd>4 && blocked===0 && d>8 && d<52 && room>=7 && (m.role==='FW'||m.role==='MF') && laneBlockers(p,lx,ly,2.6)===0;
-    let s=fwd*1.05+open*2.2-d*0.32-blocked*24;
-    if(through) s+=(m.role==='FW'?11:7)+Math.min(8,room*0.45)+Math.max(0,m.vx*dir)*0.3;
+    const lead=clamp(7+Math.max(0,m.vx*dir)*0.25,7,15);
+    let lx=m.x+dir*lead; const tcap=(bl?FW:0)-dir*14; lx=dir>0?Math.min(lx,tcap):Math.max(lx,tcap);
+    lx=clamp(lx,3,FW-3); const ly=clamp(m.y+m.vy*0.2,4,FH-4);
+    const through = fwd>6 && blocked===0 && d>12 && d<78 && room>=10 && (m.role==='FW'||m.role==='MF') && laneBlockers(p,lx,ly,2.6)===0;
+    let s=fwd*0.7+open*2.2-d*0.21-blocked*24;
+    if(through) s+=(m.role==='FW'?11:7)+Math.min(12,room*0.45)+Math.max(0,m.vx*dir)*0.2;
     if(open<4&&!through) s-=8;             // a marked mate is a poor receiver unless the ball goes into space
     s+=effStat(p,'pass')*0.015*open;                  // good passers find the open man more reliably
     s+=clamp(stFrac(m)-0.5,-0.5,0.5)*5;    // a fresher mate is a better outlet (slight: ±2.5)
     if(buffed&&blocked===0) s+=2.5;        // a coach-buffed player picks out the safe option
-    if(bl&&G.tactic.timekill)s-=fwd*1.5;
-    else if(fwd<0)s+=fwd*0.5;              // even when allowed, a backward option must clearly beat the forward ones
+    if(bl&&G.tactic.timekill)s-=fwd*1.0;
+    else if(fwd<0)s+=fwd*0.33;             // even when allowed, a backward option must clearly beat the forward ones
     if(p.boxMode)s+=6;
     res.push({mate:m,score:s,fwd,d,open,blocked,through,room});
   }
@@ -720,17 +745,17 @@ function doPass(p,mate,opts){
   const dir=atkDirOf(p.team), gx=goalOf(p.team).x;
   let d=Math.hypot(mate.x-b.x,mate.y-b.y)||1;
   const blocked=laneBlockers(p,mate.x,mate.y,2.8)>0;
-  const useLob = opts.lob!==undefined ? opts.lob : (d>28||blocked);
+  const useLob = opts.lob!==undefined ? opts.lob : (d>42||blocked);
   const errAng=(1-clamp(acc(p,1),0.3,1.05))*0.22;
-  let T = useLob ? 1.0 : clamp(d/42,0.2,1.1);
+  let T = useLob ? 1.0 : clamp(d/63,0.2,1.1);
   let tx,ty;
   if(opts.aim){
     tx=opts.aim.x; ty=opts.aim.y;
   } else if(opts.through){
     // through ball: push it into the space ahead of the runner, not to his feet
-    const lead=clamp(3+Math.max(0,mate.vx*dir)*0.32,3,9);
+    const lead=clamp(4.5+Math.max(0,mate.vx*dir)*0.32,4.5,13.5);
     tx=mate.x+dir*lead+mate.vx*T*0.25;
-    const cap=gx-dir*5;                 // don't roll it into the keeper's hands on the goal line
+    const cap=gx-dir*13;                // stop it on the edge of the six-yard box, not in the keeper's hands
     tx=dir>0?Math.min(tx,cap):Math.max(tx,cap);
     ty=mate.y+mate.vy*T*0.35;
   } else {
@@ -739,15 +764,15 @@ function doPass(p,mate,opts){
   tx=clamp(tx,3,FW-3); ty=clamp(ty,3,FH-3);
   // never aim a pass straight out of play when the ball sits near a line
   if(b.y<6&&ty<b.y+3.5) ty=Math.min(FH-3,b.y+3.5); else if(b.y>FH-6&&ty>b.y-3.5) ty=Math.max(3,b.y-3.5);
-  if(b.x<6&&tx<b.x+2) tx=b.x+2; else if(b.x>FW-6&&tx>b.x-2) tx=b.x-2;
+  if(b.x<9&&tx<b.x+3) tx=b.x+3; else if(b.x>FW-9&&tx>b.x-3) tx=b.x-3;
   d=Math.hypot(tx-b.x,ty-b.y)||1;
   const ang=Math.atan2(ty-b.y,tx-b.x)+rnd(-1,1)*errAng;
   let vh, vz=0;
   if(useLob){
-    const h=clamp(3.6+d*0.035,3.8,6.0);
+    const h=clamp(3.6+d*0.035,3.8,6.5);
     vz=Math.sqrt(2*G_BALL*h); T=2*vz/G_BALL; vh=d/T*1.04;
   } else {
-    T=clamp(d/42,0.18,1.2);
+    T=clamp(d/63,0.18,1.2);
     vh=d*ROLL_FRIC/(1-Math.exp(-ROLL_FRIC*T));
   }
   b.vx=Math.cos(ang)*vh; b.vy=Math.sin(ang)*vh; b.vz=vz;
@@ -762,7 +787,7 @@ function kickGroundToPoint(p,tx,ty,errMul){
   const d=Math.hypot(tx-b.x,ty-b.y)||1;
   const errAng=(1-clamp(acc(p,1),0.3,1.05))*0.22*(errMul==null?1:errMul);
   const ang=Math.atan2(ty-b.y,tx-b.x)+rnd(-1,1)*errAng;
-  const T=clamp(d/42,0.18,1.2);
+  const T=clamp(d/63,0.18,1.2);
   const vh=d*ROLL_FRIC/(1-Math.exp(-ROLL_FRIC*T));
   b.vx=Math.cos(ang)*vh; b.vy=Math.sin(ang)*vh; b.vz=0; b.z=Math.min(b.z,0.02);
   b.lastTouch=p; b.passTo=null; b.shot=false; b.shooter=null; b.gkMissed=null; b.barCd=0; b.stillT=0;
@@ -792,15 +817,15 @@ function doShoot(p,style){
   // aim for the open corner (far post / away from the keeper and defenders); inaccuracy pulls it around
   let ty=ev.aimY+rnd(-1,1)*(1-accv)*8*aimNoise+rnd(-1,1)*0.8;
   ty=clamp(ty, GOAL_Y1+1.0, GOAL_Y2-1.0);
-  const spdBase=48+effStat(p,'shoot')*0.23;
+  const spdBase=(48+effStat(p,'shoot')*0.23)*1.45;
   if(!style){
-    if(ev.gk&&Math.abs(ev.gk.x-(bl?FW:0))>6.5&&d<30&&effStat(p,'shoot')>=58) style='chip';
-    else if(d>36) style='power'; else style='ground';
+    if(ev.gk&&Math.abs(ev.gk.x-(bl?FW:0))>10&&d<45&&effStat(p,'shoot')>=58) style='chip';
+    else if(d>54) style='power'; else style='ground';
   }
   const dd=Math.hypot(gx-b.x, ty-b.y)||1;
   if(style==='chip'){
     const vz=12.5, T=2*vz/G_BALL;
-    const vh=clamp(dd/T,18,58);
+    const vh=clamp(dd/T,22,72);
     b.vx=(gx-b.x)/dd*vh; b.vy=(ty-b.y)/dd*vh; b.vz=vz; b.z=Math.max(b.z,0.05);
   } else {
     const spd=style==='power'?spdBase*1.1:spdBase;
@@ -818,7 +843,7 @@ function bestBoxTarget(p){
   for(const m of onField()){
     if(m.team!==p.team||m===p||m.role==='GK') continue;
     const adv=bl?m.x:FW-m.x;
-    if(adv<150) continue;                          // around or inside the box only
+    if(adv<FW-75) continue;                        // around or inside the box only
     if(m.y<24||m.y>FH-24) continue;                // not hugging the touchline
     const dGoal=Math.hypot(gx-m.x,50-m.y);
     const open=Math.min(14,nearestOppDistTo(m));
@@ -833,16 +858,16 @@ function doCross(p,mate){
   const gk=onField().find(q=>q.team!==p.team&&q.role==='GK');
   const offLine=Math.abs(gx-b.x);
   // cutback: from right by the byline, pull it back to the penalty spot for a runner
-  const cbX=clamp(gx-dir*12,8,FW-8);
+  const cbX=clamp(gx-dir*18,12,FW-12);
   const cbY=clamp(50+(mate.y-50)*0.35,36,64);
-  if(offLine<17&&laneBlockers(p,cbX,cbY,2.2)===0){
+  if(offLine<26&&laneBlockers(p,cbX,cbY,2.2)===0){
     doPass(p,mate,{lob:false,aim:{x:cbX,y:cbY}});
     say(p,'컷백!',1.4);
     return;
   }
   // otherwise hang a cross toward the far post / the runner, away from the keeper
   const farY=gk?(gk.y<50?GOAL_Y2-8:GOAL_Y1+8):50;
-  const txA=gx-dir*13, txB=gx-dir*5;
+  const txA=gx-dir*20, txB=gx-dir*8;
   const tx=clamp(mate.x+dir*2, Math.min(txA,txB), Math.max(txA,txB));
   const ty=clamp(mate.y*0.45+farY*0.55, GOAL_Y1+4, GOAL_Y2-4);
   doPass(p,mate,{lob:true,aim:{x:tx,y:ty}});
@@ -860,7 +885,7 @@ function doHeader(p){
     b.vx=dirx*rnd(22,34)+p.vx*0.2; b.vy=(p.y<50?-1:1)*rnd(4,16); b.vz=rnd(5,8);
     b.shot=false; b.shooter=null;
     say(p,'펀칭!',1.5);
-  } else if(distGoal<34 && Math.random()<(p.role==='FW'?0.85:0.55)){
+  } else if(distGoal<51 && Math.random()<(p.role==='FW'?0.85:0.55)){
     // attacking header toward goal (downward)
     const ty=clamp(50+rnd(-9,9)*(1.05-accv+0.35), GOAL_Y1+2, GOAL_Y2-2);
     const dd=Math.hypot(gx-b.x, ty-b.y)||1;
@@ -874,7 +899,7 @@ function doHeader(p){
     const mate=bestPassOption(p);
     let tx,ty;
     if(mate&&Math.random()<0.6){ tx=clamp(mate.x+mate.vx*0.4,4,FW-4); ty=clamp(mate.y+mate.vy*0.4,4,FH-4); }
-    else { const dirx=bl?1:-1; tx=clamp(p.x+dirx*rnd(16,26),4,FW-4); ty=clamp(b.y+rnd(-10,10),6,FH-6); }
+    else { const dirx=bl?1:-1; tx=clamp(p.x+dirx*rnd(24,39),4,FW-4); ty=clamp(b.y+rnd(-10,10),6,FH-6); }
     const dd=Math.hypot(tx-b.x, ty-b.y)||1;
     const spd=rnd(20,28);
     b.vx=(tx-b.x)/dd*spd+p.vx*0.3; b.vy=(ty-b.y)/dd*spd+p.vy*0.3; b.vz=rnd(3.5,6);
@@ -931,14 +956,14 @@ function executeSetPiece(sp){
     const safe=out&&out.blocked===0&&out.open>=7&&out.d<=46&&out.score>-6;
     if(safe){ doPass(p,out.mate,{lob:out.d>24}); }
     else {
-      const tx=clamp(b.x+dir*rnd(44,58),20,FW-20), ty=clamp(50+rnd(-20,20),12,88);
+      const tx=clamp(b.x+dir*rnd(66,87),30,FW-30), ty=clamp(50+rnd(-20,20),12,88);
       lobPassTo(tx,ty,p,rnd(13,15));
       say(p,pick(['길게!','올린다!']),1.2);
     }
   } else if(sp.type==='kickin'){
     const mate=bestPassOption(p);
     const d=mate?Math.hypot(mate.x-b.x,mate.y-b.y):999;
-    if(mate&&d<42){
+    if(mate&&d<63){
       const ty=clamp(mate.y+mate.vy*0.3, 12, FH-12);
       kickGroundToPoint(p, clamp(mate.x+mate.vx*0.3,4,FW-4), ty, 0.5);
     } else {
@@ -948,9 +973,9 @@ function executeSetPiece(sp){
     const mate=bestPassOption(p);
     const d=mate?Math.hypot(mate.x-b.x,mate.y-b.y):999;
     const attackDist=Math.abs((bl?FW:0)-b.x);
-    if(attackDist<40&&Math.random()<0.55){ doShoot(p); }
-    else if(mate&&d<50){ doPass(p,mate,{lob:d>22}); }
-    else { lobPassTo(clamp(b.x+dir*40,10,FW-10), clamp(50+rnd(-15,15),12,88), p, 12.5); }
+    if(attackDist<60&&Math.random()<0.55){ doShoot(p); }
+    else if(mate&&d<75){ doPass(p,mate,{lob:d>33}); }
+    else { lobPassTo(clamp(b.x+dir*60,10,FW-10), clamp(50+rnd(-15,15),12,88), p, 12.5); }
   }
   p.kickLock=Math.max(p.kickLock,0.35);
   p.touchCd=0.3; p.kickAnim=0.14;
@@ -961,17 +986,17 @@ function setPieceTarget(p, sp){
     const gx=sp.team==='B'?FW:0;         // goal being attacked at this set piece
     const dirx=sp.team==='B'?1:-1;
     if(p.team===sp.team){ // attackers crash the box
-      if(p.role==='FW') return {x:clamp(gx-dirx*6.5,4,FW-4), y:50+(p.slotI?4:-4)};
-      if(p.role==='MF') return {x:clamp(gx-dirx*15,4,FW-4), y:p.slotI?39:61};
-      if(p.role==='DF') return {x:clamp(gx-dirx*32,4,FW-4), y:50};
+      if(p.role==='FW') return {x:clamp(gx-dirx*10,4,FW-4), y:50+slotYSign(p)*4};
+      if(p.role==='MF') return {x:clamp(gx-dirx*23,4,FW-4), y:50+slotYSign(p)*11};
+      if(p.role==='DF') return {x:clamp(gx-dirx*48,4,FW-4), y:50};
     } else { // defenders pack the six-yard area
-      if(p.role==='DF') return {x:clamp(gx-dirx*4.0,4,FW-4), y:p.slotI?44:56};
-      if(p.role==='MF') return {x:clamp(gx-dirx*8.5,4,FW-4), y:p.slotI?47:53};
-      if(p.role==='FW') return {x:clamp(gx-dirx*30,4,FW-4), y:50};
+      if(p.role==='DF') return {x:clamp(gx-dirx*6.0,4,FW-4), y:50+slotYSign(p)*6};
+      if(p.role==='MF') return {x:clamp(gx-dirx*13,4,FW-4), y:50+slotYSign(p)*3};
+      if(p.role==='FW') return {x:clamp(gx-dirx*45,4,FW-4), y:50};
     }
   }
   if(sp.type==='goalkick'&&p.team===sp.team&&p.role!=='GK'){
-    return {x:clamp(p.x,32,FW-32), y:tp.y};
+    return {x:clamp(p.x,48,FW-48), y:tp.y};
   }
   return tp;
 }
@@ -995,8 +1020,8 @@ function handleGoalLineOut(){
     setupSetPiece('corner', atkTeam, cx, cy, {t:0.6, banner:'코너킥'});
   } else {
     const gk=onField().find(p=>p.team===defTeam&&p.role==='GK');
-    const gx=defTeam==='B'?10.4:FW-10.4;
-    if(gk){ gk.x=defTeam==='B'?7.2:FW-7.2; gk.y=50; gk.vx=0; gk.vy=0; gk.z=0; gk.vz=0; }
+    const gx=defTeam==='B'?15.6:FW-15.6;
+    if(gk){ gk.x=defTeam==='B'?10.8:FW-10.8; gk.y=50; gk.vx=0; gk.vy=0; gk.z=0; gk.vz=0; }
     setupSetPiece('goalkick', defTeam, gx, 50, {t:0.55, banner:'골킥', taker:gk});
   }
 }
@@ -1211,7 +1236,7 @@ function dribbleSprint(p,oppD){
   if(oppD<9.5) return true;                                // defender closing in: dribble away at speed
   const dGoal=Math.hypot(gx-b.x,50-b.y);
   if(dGoal<50&&laneBlockers(p,gx,50,5.0)===0) return true; // open road to goal in range: drive at it
-  if(bl?b.x>150:b.x<50) return true;                       // carrying it into the box
+  if(bl?b.x>FW-75:b.x<75) return true;                     // carrying it into the box (25% of the pitch from goal)
   let oppBetween=0;                                         // opponents between the ball and their goal
   for(const q of onField()){
     if(q.team===p.team||q.role==='GK') continue;
@@ -1233,7 +1258,7 @@ function carrierAI(p,dt){
   const opp=nearestOpp(p);
   if(opp.x>-50){
     const ox=opp.x-p.x, oy=opp.y-p.y; const ahead=ox*dirx+oy*diry;
-    if(ahead>0&&ahead<7.5){
+    if(ahead>0&&ahead<11.5){
       const side=(-ox*diry+oy*dirx); // opponent's lateral side
       const sgn=(side>0?-1:1)*0.55;
       const px2=-diry, py2=dirx;
@@ -1281,9 +1306,9 @@ function carrierAI(p,dt){
 
   // --- shot value: distance + goal angle + lane blockers, personality & coach buff ---
   let pShoot=0;
-  if(dGoal<52&&ev.quality>0.14){
-    pShoot=clamp((ev.quality-0.14)*1.15,0,0.95);
-    if(dGoal>46) pShoot*=0.4;
+  if(dGoal<78&&ev.quality>0.12){
+    pShoot=clamp((ev.quality-0.12)*1.45,0,0.95);
+    if(dGoal>66) pShoot*=0.65;
     if(effStat(p,'shoot')>=78) pShoot*=1.15; else if(effStat(p,'shoot')<60) pShoot*=0.8;
     if(p.per==='독불장군') pShoot*=1.45;
     else if(p.per==='투지형') pShoot*=1.12;
@@ -1296,9 +1321,9 @@ function carrierAI(p,dt){
     }
     if(bl&&G.tactic.onetouch) pShoot*=0.85;
     if(bl&&G.tactic.timekill) pShoot*=0.08;
-    if(ev.blockers>0) pShoot*=0.25;       // a defender in the lane: don't blast into a wall
+    if(ev.blockers>0) pShoot*=0.5;        // a defender in the lane: still shoot if the look is good enough
     if(stLow>0) pShoot*=(1-0.5*stLow);    // low stamina: less willing to take it on alone
-    if(dGoal<15&&ev.blockers===0) pShoot=Math.max(pShoot,0.82);
+    if(dGoal<22&&ev.blockers===0) pShoot=Math.max(pShoot,0.82);
     pShoot=clamp(pShoot,0,0.97);
   }
 
@@ -1326,7 +1351,7 @@ function carrierAI(p,dt){
   }
 
   // --- wide and deep: look for a cutback / cross to a runner in the box ---
-  const wideDeep=!hold&&Math.abs(gx-b.x)<32&&(b.y<28||b.y>FH-28)&&Math.abs(b.y-50)>20;
+  const wideDeep=!hold&&Math.abs(gx-b.x)<48&&(b.y<28||b.y>FH-28)&&Math.abs(b.y-50)>20;
   const boxMate=wideDeep?bestBoxTarget(p):null;
 
   // 1) from the wide byline, feed the box runner first (cutback/cross beats a tight-angle shot)
@@ -1334,7 +1359,7 @@ function carrierAI(p,dt){
     doCross(p,boxMate); return;
   }
   // 2) shoot when the look is genuinely on (clear lane/angle, or right in front of goal)
-  if(pShoot>0.36&&pShoot>=pPass&&(pShoot>0.55||closePress||dGoal<18||ev.blockers===0)){
+  if(pShoot>0.26&&pShoot>=pPass&&(pShoot>0.55||closePress||dGoal<24||ev.blockers===0)){
     doShoot(p); return;
   }
   // 3) pass when a mate (or the space ahead of him) is the better option (tired carriers accept a thinner edge)
@@ -1380,11 +1405,11 @@ function supportAI(p,dt){
   const widthT=bl?G.tactic.width:0, lineT=bl?G.tactic.line:0;
   const adv=bl?b.x:FW-b.x;                     // ball progress toward the opponent goal
   let tx=base.x, ty=base.y;
-  if(!hold&&Math.abs(p.y-b.y)<43) tx+=dir*8.5; // existing attacking push (unless holding)
+  if(!hold&&Math.abs(p.y-b.y)<43) tx+=dir*12.5; // existing attacking push (unless holding)
 
   // 1) penetrating run: FW/MF attack the open space behind the defensive line or into the box
   let penetrating=false;
-  if(!hold&&!p.boxMode&&(p.role==='FW'||p.role==='MF')&&adv>68){
+  if(!hold&&!p.boxMode&&(p.role==='FW'||p.role==='MF')&&adv>FW*0.34){
     let lineAdv=null;                          // deepest outfield opponent, measured in attack progress
     for(const q of onField()){
       if(q.team===p.team||q.role==='GK') continue;
@@ -1392,15 +1417,15 @@ function supportAI(p,dt){
       if(lineAdv===null||qa>lineAdv) lineAdv=qa;
     }
     if(lineAdv!=null){
-      const spaceBehind=200-lineAdv;
-      const need=lineT<0?32:(p.role==='MF'?26:22); // dropping the line: fewer, later runs
-      if(spaceBehind>need&&(p.role==='FW'||adv>85)){
-        let runAdv=Math.min(184,200-clamp(spaceBehind*0.38,8,28))+lineT*4;
-        if(lineT<0) runAdv-=6;
-        if(runAdv>lineAdv+7){
+      const spaceBehind=FW-lineAdv;
+      const need=lineT<0?48:(p.role==='MF'?39:33); // dropping the line: fewer, later runs
+      if(spaceBehind>need&&(p.role==='FW'||adv>FW*0.425)){
+        let runAdv=Math.min(FW-24,FW-clamp(spaceBehind*0.38,12,42))+lineT*6;
+        if(lineT<0) runAdv-=9;
+        if(runAdv>lineAdv+10){
           // scan the channels behind the line and pick the most open patch (wide/central by width tactic)
           const baseBias=50+(base.y-50)*0.8;
-          const sideSign=p.slotI===0?-1:1;
+          const sideSign=slotYSign(p);
           const offs=widthT>0?[-20,-12,12,20,0]:widthT<0?[-6,0,6]:[-14,-7,0,7,14];
           let bestS=-1e9,bx=null,by=null;
           const rx=clamp(bl?runAdv:FW-runAdv,6,FW-6);
@@ -1427,13 +1452,13 @@ function supportAI(p,dt){
   if(!penetrating){
     const span=p.role==='FW'?18:p.role==='MF'?16:9;
     let bestS=-1e9,bx=tx,by=ty;
-    const dxs=p.role==='DF'?[0]:[-4,0,4];
+    const dxs=p.role==='DF'?[0]:[-6,0,6];
     for(const f of [-1,-0.66,-0.33,0,0.33,0.66,1]){
       for(const dx of dxs){
         let cx=clamp(tx+dir*dx,5,FW-5);
         let cy=clamp(ty+f*span,6,FH-6);
         if(widthT<0) cy=clamp(cy,50-(Math.abs(base.y-50)+3),50+(Math.abs(base.y-50)+3));
-        if(p.boxMode&&bl){ cx=clamp(cx,160,192); cy=clamp(cy,32,68); }
+        if(p.boxMode&&bl){ cx=clamp(cx,FW-60,FW-12); cy=clamp(cy,32,68); }
         if(lineT<0) cx=bl?Math.min(cx,base.x+5):Math.max(cx,base.x-5);
         const blk=laneBlockers(p,cx,cy,2.6);
         const open=Math.min(14,openSpaceAt(p,cx,cy));
@@ -1444,8 +1469,8 @@ function supportAI(p,dt){
           const dm=Math.hypot(m.x-cx,m.y-cy);
           if(dm<8) crowd+=8-dm;
         }
-        const behindPen=(hold&&(cx-b.x)*dir>8)?-25:0;
-        const s=-blk*15+open*1.5-Math.abs(f)*3.0-Math.abs(dx)*0.3+forward*0.1-crowd*0.9+behindPen;
+        const behindPen=(hold&&(cx-b.x)*dir>12)?-25:0;
+        const s=-blk*15+open*1.5-Math.abs(f)*3.0-Math.abs(dx)*0.3+forward*0.07-crowd*0.9+behindPen;
         if(s>bestS){bestS=s;bx=cx;by=cy;}
       }
     }
@@ -1456,7 +1481,7 @@ function supportAI(p,dt){
   // not while the build-up is still deep, not into a covered pass lane, not into traffic, not when gassed (st<35)
   let runSprint=false;
   if(p.boxMode&&bl&&!hold) runSprint=true;   // coach ordered him into the box
-  else if(penetrating&&p.st>=35&&adv>=78&&laneBlockers(p,tx,ty,2.6)===0&&openSpaceAt(p,tx,ty)>=7) runSprint=true;
+  else if(penetrating&&p.st>=35&&adv>=FW*0.39&&laneBlockers(p,tx,ty,2.6)===0&&openSpaceAt(p,tx,ty)>=10) runSprint=true;
   p.supSprint=runSprint;
   moveTo(p,tx,ty,dt,0.88,wantsSprint(p,runSprint||G.ball.passTo===p),runSprint?'run':'support');
 }
@@ -1466,12 +1491,121 @@ function mostDangerousOpp(p,bl){
   for(const q of onField()){
     if(q.team===p.team||q.role==='GK'||q===ctrl) continue;
     const ownDist=Math.abs(q.x-ownX);
-    if(ownDist>90) continue;
+    if(ownDist>FW*0.45) continue;
     const open=Math.min(14,nearestOppDistTo(q));
-    let s=-ownDist*0.8+(1-Math.abs(q.y-50)/50)*15+open*0.45-Math.abs(q.y-p.y)*0.28;
+    let s=-ownDist*0.53+(1-Math.abs(q.y-50)/50)*15+open*0.45-Math.abs(q.y-p.y)*0.28;
     if(s>bs){bs=s;best=q;}
   }
   return best;
+}
+/* ================= defensive read: path-prediction intercept & two-man squeeze ================= */
+function markTargetOf(p){
+  if(p.markId==null) return null;
+  const m=all().find(q=>q.num===p.markId&&q.team!==p.team&&q.on!==false);
+  return m||null;
+}
+// Time for defender q (speed vd) to meet a carrier at c moving with velocity (vx,vy): solve |c + v·t − q| = vd·t.
+// The lead therefore grows with the carrier's speed and with the distance between them.
+function interceptTimeFor(q,c,vx,vy,vd){
+  const rx=c.x-q.x, ry=c.y-q.y;
+  const v2=vx*vx+vy*vy, vd2=vd*vd;
+  const a=v2-vd2, bq=2*(rx*vx+ry*vy), cq=rx*rx+ry*ry;
+  const d0=Math.sqrt(cq);
+  let t=d0/Math.max(1,vd);
+  if(a<-0.05){
+    const disc=bq*bq-4*a*cq;
+    if(disc>=0){
+      const sq=Math.sqrt(disc);
+      const cand=[(-bq-sq)/(2*a),(-bq+sq)/(2*a)].filter(x=>x>0).sort((x,y)=>x-y);
+      if(cand.length) t=cand[0];
+    }
+  } else {
+    t=d0/Math.max(1,vd)+0.16*(1+Math.min(1,d0/30)); // carrier as fast or faster: lead the sprint a little further
+  }
+  return clamp(t,0.08,1.15);
+}
+// Where the defender should meet the carrier: on the predicted path, always on our goal side of him (never behind).
+function interceptPointFor(q,c,ctrl,g,threat){
+  const vd=Math.max(1,speedOf(q));
+  const spd=Math.hypot(ctrl.vx,ctrl.vy);
+  let lead=interceptTimeFor(q,c,ctrl.vx,ctrl.vy,vd);
+  if(!threat) lead=Math.min(lead,0.5);
+  let px=c.x+ctrl.vx*lead, py=c.y+ctrl.vy*lead;
+  const along=(px-c.x)*g.x+(py-c.y)*g.y;
+  const minAlong=1.6+clamp(spd,0,16)*0.18; // slow/standing carrier 1.6m ahead (close enough to tackle), running carrier wider
+  if(along<minAlong){ px+=g.x*(minAlong-along); py+=g.y*(minAlong-along); }
+  return {x:clamp(px,2,FW-2), y:clamp(py,2,FH-2), lead};
+}
+// One shared read per team per frame: who presses the path, who squeezes the goal-side angle beside him.
+function computeDefensePlan(team){
+  const b=G.ball, ctrl=G.ctrl, bl=team==='B', ownX=bl?0:FW;
+  const pressTac=bl&&G.tactic.press>0;
+  const oppHasBall=!!(ctrl&&ctrl.team!==team);
+  const ballOwnDist=Math.abs(ownX-b.x);
+  const dangerZone=ballOwnDist<DEF_THIRD;  // ball inside our defensive third / around our box
+  const pressZone=ballOwnDist<PRESS_ZONE;  // our half plus a little: the squeeze starts as the attack enters our half
+  const cand=onField().filter(q=>q.team===team&&q.role!=='GK'&&!markTargetOf(q));
+  const plan={t:absT,team,oppHasBall,ctrl,ownX,pressTac,ballOwnDist,dangerZone,pressZone,threat:false,primary:null,secondary:null};
+  if(!oppHasBall){
+    cand.sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(c.x-b.x,c.y-b.y));
+    plan.primary=cand[0]||null;
+    plan.secondary=(pressTac||(plan.primary&&plan.primary.per==='투지형'))?(cand[1]||null):null;
+    return plan;
+  }
+  const c={x:ctrl.x,y:ctrl.y};
+  const gx=ownX-c.x, gy=50-c.y, gl=Math.hypot(gx,gy)||1;
+  const g={x:gx/gl,y:gy/gl}, perp={x:-g.y,y:g.x};
+  const spd=Math.hypot(ctrl.vx,ctrl.vy);
+  const closing=ctrl.vx*g.x+ctrl.vy*g.y;   // how fast the carrier is gaining ground toward our goal
+  const incoming=spd>4.5&&closing>1.5;
+  const threat=(pressZone&&(incoming||closing>2.0||dangerZone))||(pressTac&&ballOwnDist<FW*0.75);
+  // score every available defender by how well he can cut the predicted path from the goal side
+  const scored=[];
+  for(const q of cand){
+    const IP=interceptPointFor(q,c,ctrl,g,threat);
+    const goalSide=(q.x-c.x)*g.x+(q.y-c.y)*g.y; // >0: q is already closer to our goal than the carrier
+    const dC=Math.hypot(q.x-c.x,q.y-c.y);
+    let sc=Math.hypot(IP.x-q.x,IP.y-q.y)+dC*0.25;
+    if(goalSide<0) sc+=(-goalSide)*1.8+6;       // a defender behind the carrier is never the first presser
+    scored.push({q,IP,goalSide,sc});
+  }
+  scored.sort((a,b)=>a.sc-b.sc);
+  if(!scored.length) return plan;
+  const first=scored[0];
+  plan.threat=threat; plan.spd=spd; plan.closing=closing; plan.g=g; plan.perp=perp;
+  plan.primary=first.q; plan.primaryIP=first.IP;
+  if(!threat) return plan;
+  // 2nd defender: goal-side cover on the side opposite the 1st presser, sealing the inside/cut-back lane
+  // (and joining a double-team press once he is already close).
+  const along1=(first.IP.x-c.x)*g.x+(first.IP.y-c.y)*g.y;
+  const lat1=(first.IP.x-c.x)*perp.x+(first.IP.y-c.y)*perp.y;
+  let side;
+  if(Math.abs(lat1)<1.2){ // presser is square in front: cover the side toward the middle (inside)
+    const inside=perp.y*(50-c.y);
+    side=Math.abs(inside)>0.01?Math.sign(inside):1;
+  } else side=-Math.sign(lat1);
+  const coverAlong=clamp(Math.max(along1+2.6,7.5),7.5,17);
+  const width=clamp(3.8+coverAlong*0.18,3.8,6.4);
+  const cover={x:clamp(c.x+g.x*coverAlong+perp.x*side*width,2,FW-2), y:clamp(c.y+g.y*coverAlong+perp.y*side*width,2,FH-2)};
+  let second=null,bs=1e9;
+  for(let i=1;i<scored.length;i++){
+    const q=scored[i].q;
+    let sc2=Math.hypot(cover.x-q.x,cover.y-q.y);
+    if(scored[i].goalSide<0) sc2+=(-scored[i].goalSide)*1.8+6;
+    if(sc2<bs){bs=sc2;second=q;}
+  }
+  if(second){
+    const d2c=Math.hypot(second.x-c.x,second.y-c.y);
+    const doublePress=d2c<9.5||(pressTac&&d2c<13);
+    const doubleIP={x:clamp(first.IP.x+g.x*1.5+perp.x*side*2.6,2,FW-2), y:clamp(first.IP.y+g.y*1.5+perp.y*side*2.6,2,FH-2)};
+    plan.secondary=second; plan.cover=cover; plan.doublePress=doublePress; plan.doubleIP=doubleIP;
+  }
+  return plan;
+}
+function defensePlanFor(team){
+  if(!G._defPlan||G._defPlan.t!==absT) G._defPlan={t:absT};
+  if(!G._defPlan[team]) G._defPlan[team]=computeDefensePlan(team);
+  return G._defPlan[team];
 }
 function defendAI(p,dt){
   const b=G.ball, ctrl=G.ctrl, bl=p.team==='B';
@@ -1480,13 +1614,13 @@ function defendAI(p,dt){
   // 지연 수비: 전역 지연 전술(감독 명령) 또는 지연 지시 버프를 받은 선수
   const delayTactic=bl&&(G.tactic.delay||(p.buffUntil>absT&&p.buffKind==='수비'));
   if(p.markId!=null){
-    const m=all().find(q=>q.num===p.markId&&q.team!==p.team&&q.on!==false);
+    const m=markTargetOf(p);
     if(m){
       const dx=ownX-m.x, dy=50-m.y; const dl=Math.hypot(dx,dy)||1;
       const stand=delayTactic?5.2:4.4;
       const mtx=m.x+dx/dl*stand, mty=m.y+dy/dl*stand;
       const dMark=Math.hypot(mtx-p.x,mty-p.y);
-      const markDanger=Math.abs(ownX-m.x)<66;
+      const markDanger=Math.abs(ownX-m.x)<DEF_THIRD;
       moveTo(p, mtx, mty, dt, delayTactic?0.92:1, wantsSprint(p,!delayTactic&&dMark>8&&(markDanger||(bl&&G.tactic.press>0))), 'chase');
       if(ctrl===m&&!delayTactic) tackleAttempt(p,m);
       return;
@@ -1498,36 +1632,50 @@ function defendAI(p,dt){
     ix=b.x+b.vx*tLand; iy=b.y+b.vy*tLand;
   }
   ix=clamp(ix,2,FW-2); iy=clamp(iy,2,FH-2);
-  const mates=onField().filter(q=>q.team===p.team&&q.role!=='GK').sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(c.x-b.x,c.y-b.y));
-  const chasers=(p.team==='B'&&G.tactic.press>0)?2:(p.per==='투지형'?2:1);
-  const isChaser=mates.indexOf(p)<chasers;
-  const oppHasBall=!!(ctrl&&ctrl.team!==p.team);
-  const pressTac=bl&&G.tactic.press>0;
-  const ballOwnDist=Math.abs(ownX-b.x);
-  const dangerZone=ballOwnDist<66;      // ball inside our defensive third / around our box
+  const plan=defensePlanFor(p.team);
+  const oppHasBall=plan.oppHasBall;
+  const pressTac=plan.pressTac;
+  const ballOwnDist=plan.ballOwnDist;
+  const dangerZone=plan.dangerZone;
   const dToBall=Math.hypot(b.x-p.x,b.y-p.y);
+  const isPrimary=plan.primary===p;
+  const isSecondary=plan.secondary===p;
   let tx,ty,eff=1,wantSprint=false,sctx='run',chaseLoose=false;
-  if(isChaser){
-    if(oppHasBall){
-      if(delayTactic){
-        // don't dive in: jockey 3.5~4.5m in front of the carrier on the goal side, blocking the path
-        const gxd=ownX-ctrl.x, gyd=50-ctrl.y; const gdl=Math.hypot(gxd,gyd)||1;
-        const stand=clamp(4.0+(p.slotI?0.22:-0.22),3.5,4.5);
-        tx=clamp(ctrl.x+gxd/gdl*stand,2,FW-2);
-        ty=clamp(ctrl.y+gyd/gdl*stand,2,FH-2);
-        eff=0.9;
-      } else {
-        tx=ctrl.x+ctrl.vx*0.15; ty=ctrl.y+ctrl.vy*0.15;
-      }
-    } else { tx=ix; ty=iy; }
-    // don't burn legs on a hopeless chase: sprint only when the ball can actually be won — inside our danger
-    // zone, close enough to tackle, under the press tactic — or when chasing a reachable loose ball
-    if(oppHasBall){
-      wantSprint=!delayTactic&&(dangerZone||dToBall<13||pressTac);
+  if(isPrimary&&oppHasBall){
+    if(delayTactic){
+      // don't dive in: jockey 3.5~4.5m in front of the carrier on the goal side, shading his path
+      const g=plan.g;
+      const stand=clamp(4.0+slotYSign(p)*0.22,3.5,4.5);
+      tx=clamp(ctrl.x+g.x*stand+ctrl.vx*0.10,2,FW-2);
+      ty=clamp(ctrl.y+g.y*stand+ctrl.vy*0.10,2,FH-2);
+      eff=0.9;
     } else {
-      wantSprint=dToBall<18||dangerZone;
+      // cut the predicted path: meet the carrier where he is going, on our goal side
+      tx=plan.primaryIP.x; ty=plan.primaryIP.y;
     }
+    // react as soon as an attacker is running at us in our half — not only once the ball reaches the box
+    wantSprint=!delayTactic&&(dangerZone||dToBall<13||pressTac||
+      (plan.threat&&dToBall<40&&(plan.closing>1.6||plan.spd>4.5)));
     sctx=(pressTac&&oppHasBall)?'press':'chase';
+  } else if(isSecondary&&oppHasBall){
+    if(delayTactic){
+      tx=plan.cover.x; ty=plan.cover.y; eff=0.9;
+    } else {
+      // 2nd defender: squeeze the goal-side angle beside the presser, join the double-team once close
+      const t2=plan.doublePress?plan.doubleIP:plan.cover;
+      tx=t2.x; ty=t2.y; eff=1;
+      const dT=Math.hypot(tx-p.x,ty-p.y);
+      wantSprint=(plan.doublePress||dangerZone||pressTac||plan.closing>1.6||plan.spd>4.5)&&dT>4;
+      sctx=plan.doublePress?'press':'recovery';
+    }
+  } else if(isPrimary&&!oppHasBall){
+    tx=ix; ty=iy;
+    wantSprint=dToBall<18||dangerZone;
+    sctx='chase';
+  } else if(isSecondary&&!oppHasBall){
+    tx=ix; ty=iy; eff=0.95;
+    wantSprint=dToBall<18||dangerZone;
+    sctx='chase';
   } else {
     // ---- off-ball defenders: compact goal-side block, cutting the dangerous passing lane ----
     const tp=targetPos(p);
@@ -1542,19 +1690,19 @@ function defendAI(p,dt){
     }
     if(oppHasBall){
       // drop toward our goal as the ball closes in
-      const drop=clamp((60-ballOwnDist)*0.2,0,9);
+      const drop=clamp((FW*0.3-ballOwnDist)*0.2,0,10);
       tx-=atkDir*drop;
       // sit on the passing lane to the most dangerous open opponent, goal-side of him
-      const threat=mostDangerousOpp(p,bl);
-      if(threat){
-        const btvx=threat.x-b.x, btvy=threat.y-b.y; const btl=Math.hypot(btvx,btvy)||1;
+      const markThreat=mostDangerousOpp(p,bl);
+      if(markThreat){
+        const btvx=markThreat.x-b.x, btvy=markThreat.y-b.y; const btl=Math.hypot(btvx,btvy)||1;
         const step=Math.min(5.5,btl*0.35);
-        const laneX=threat.x-btvx/btl*step, laneY=threat.y-btvy/btl*step; // between ball and threat
-        const gtx=ownX-threat.x, gty=50-threat.y; const gtl=Math.hypot(gtx,gty)||1;
-        const gsX=threat.x+gtx/gtl*4.5, gsY=threat.y+gty/gtl*4.5;        // goal-side of threat
+        const laneX=markThreat.x-btvx/btl*step, laneY=markThreat.y-btvy/btl*step; // between ball and threat
+        const gtx=ownX-markThreat.x, gty=50-markThreat.y; const gtl=Math.hypot(gtx,gty)||1;
+        const gsX=markThreat.x+gtx/gtl*4.5, gsY=markThreat.y+gty/gtl*4.5;        // goal-side of threat
         const cx=clamp(laneX*0.55+gsX*0.45,3,FW-3);
         const cy=clamp(laneY*0.55+gsY*0.45,4,FH-4);
-        const blend=Math.abs(ownX-threat.x)<30?0.62:0.5;
+        const blend=Math.abs(ownX-markThreat.x)<FW*0.15?0.62:0.5;
         tx=tx*(1-blend)+cx*blend;
         ty=ty*(1-blend)+cy*blend;
         // compact: stay connected to the block, don't chase a threat out of our shape
@@ -1566,10 +1714,10 @@ function defendAI(p,dt){
       else if(Math.abs(ownX-b.x)<18&&Math.abs(b.y-50)<20&&Math.hypot(b.x-p.x,b.y-p.y)<12){ tx=b.x; ty=b.y; eff=1; chaseLoose=true; }
     }
     tx=clamp(tx,2,FW-2); ty=clamp(ty,2,FH-2);
-    // off-ball defenders walk inside the block to hold shape; only a danger-zone recovery run back into
-    // position (or a reachable loose ball) is a sprint
+    // off-ball defenders walk inside the block to hold shape; a danger-zone recovery run back into position
+    // (or a reachable loose ball) is a sprint — and when an attacker is driving into our half they run back too
     const dTarget=Math.hypot(tx-p.x,ty-p.y);
-    if(oppHasBall&&!delayTactic&&dTarget>12&&(dangerZone||pressTac)){ wantSprint=true; sctx='recovery'; }
+    if(oppHasBall&&!delayTactic&&dTarget>12&&(dangerZone||pressTac||(plan.threat&&dTarget>9))){ wantSprint=true; sctx='recovery'; }
     else if(chaseLoose&&dTarget>4){ wantSprint=true; sctx='chase'; }
   }
   if(oppHasBall&&!delayTactic) tackleAttempt(p,ctrl);
@@ -1582,7 +1730,7 @@ function gkAI(p,dt){
   const toward=(bl&&b.vx<-3)||(!bl&&b.vx>3);
   const shotAtMe=!!(b.shot&&b.shooter&&b.shooter.team!==p.team&&toward&&Math.abs(b.vx)>8);
   const dGoal=Math.hypot(b.x-ownX,b.y-50);
-  let tx=ownX+dir*6.8, ty=clamp(50+(b.y-50)*0.42,36,64), eff=1.0, gkWant=false;
+  let tx=ownX+dir*9.0, ty=clamp(50+(b.y-50)*0.42,36,64), eff=1.0, gkWant=false;
   if(shotAtMe){
     // reaction delay: the keeper only starts moving to the predicted crossing after ~0.1s
     if(!p.rxSeen){ p.rxSeen=true; p.rxT=0; }
@@ -1591,27 +1739,27 @@ function gkAI(p,dt){
       const tc=(ownX-b.x)/b.vx;
       if(tc>0&&tc<1.0){
         ty=clamp(b.y+b.vy*tc,GOAL_Y1-1.5,GOAL_Y2+1.5);
-        tx=ownX+dir*(Math.abs(b.x-ownX)<12?3.2:5.6);
+        tx=ownX+dir*(Math.abs(b.x-ownX)<18?4.8:8.4);
         eff=1.05; gkWant=true;
       }
     }
   } else {
     p.rxSeen=false; p.rxT=0;
     // opponent in shooting range: come out along the goal-centre ↔ ball bisector to narrow the angle
-    const threat=dGoal<48&&!ownBall&&(oppBall||dGoal<30);
+    const threat=dGoal<72&&!ownBall&&(oppBall||dGoal<45);
     if(threat&&!G.setPiece){
       const vx=b.x-ownX, vy=b.y-50; const vl=Math.hypot(vx,vy)||1;
-      const out=clamp(5.5+(dGoal-14)*0.14,5.5,11.5);
+      const out=clamp(8+(dGoal-21)*0.12,8,16);
       const step=Math.min(out,Math.max(0,vl-3));
       tx=ownX+vx/vl*step;
       ty=clamp(50+vy/vl*step,GOAL_Y1-4,GOAL_Y2+4);
       eff=1.0;
-    } else if(!G.ctrl&&!b.shot&&dGoal<22&&b.z<2.0&&Math.hypot(b.x-p.x,b.y-p.y)<15&&!G.setPiece){
+    } else if(!G.ctrl&&!b.shot&&dGoal<33&&b.z<2.0&&Math.hypot(b.x-p.x,b.y-p.y)<19&&!G.setPiece){
       // loose ball in the six-yard area: come and claim it
-      tx=bl?clamp(b.x-1.5,3.5,22):clamp(b.x+1.5,FW-22,FW-3.5); ty=clamp(b.y,34,66); eff=1.25; gkWant=true;
+      tx=bl?clamp(b.x-2.2,5,32):clamp(b.x+2.2,FW-32,FW-5); ty=clamp(b.y,34,66); eff=1.25; gkWant=true;
     } else if(ownBall){
       // push up as a safe outlet while we have the ball
-      tx=ownX+dir*clamp(8+Math.abs(G.ctrl.x-ownX)*0.05,6.5,15);
+      tx=ownX+dir*clamp(12+Math.abs(G.ctrl.x-ownX)*0.04,10,20);
       ty=clamp(50+(b.y-50)*0.35,38,62);
     }
   }
@@ -1638,12 +1786,12 @@ function gkBestOutlet(p){
   let best=null;
   for(const m of onField()){
     if(m.team!==p.team||m.role==='GK') continue;
-    const d=Math.hypot(m.x-b.x,m.y-b.y); if(d<5||d>66) continue;
+    const d=Math.hypot(m.x-b.x,m.y-b.y); if(d<7.5||d>99) continue;
     const open=Math.min(18,nearestOppDistTo(m));
     const blocked=laneBlockers(p,m.x,m.y,2.8);
     const fwd=(m.x-b.x)*dir;
-    const nearOwnBox=Math.abs(m.x-ownX)<26;
-    let s=open*2.1-blocked*24-d*0.12+fwd*0.32;
+    const nearOwnBox=Math.abs(m.x-ownX)<39;
+    let s=open*2.1-blocked*24-d*0.08+fwd*0.21;
     if(nearOwnBox&&open<7.5) s-=40;       // a marked mate right in front of the box is a trap
     if(open<5.5) s-=25;
     if(blocked>0) s-=15;
@@ -1656,23 +1804,23 @@ function distributeGK(p){
   const b=G.ball, bl=p.team==='B';
   const dir=bl?1:-1;
   const out=gkBestOutlet(p);
-  const safe=out&&out.blocked===0&&out.open>=7&&out.d<=50&&out.score>-6;
+  const safe=out&&out.blocked===0&&out.open>=7&&out.d<=75&&out.score>-6;
   if(safe){
-    doPass(p,out.mate,{lob:out.d>22});
+    doPass(p,out.mate,{lob:out.d>33});
     say(p,'여기!',1.2);
   } else {
     // under pressure or no safe short option: clear it long, toward the less crowded flank
     let bestT=null,bs=-1e9;
-    for(const cand of [{x:clamp(b.x+dir*52,18,FW-18),y:24},{x:clamp(b.x+dir*52,18,FW-18),y:76},{x:clamp(b.x+dir*46,18,FW-18),y:50}]){
+    for(const cand of [{x:clamp(b.x+dir*78,27,FW-27),y:24},{x:clamp(b.x+dir*78,27,FW-27),y:76},{x:clamp(b.x+dir*69,27,FW-27),y:50}]){
       let crowd=0,mates=0;
       for(const q of onField()){
         const dl=Math.hypot(q.x-cand.x,q.y-cand.y);
-        if(dl<14){ if(q.team!==p.team&&q.role!=='GK') crowd++; else if(q.team===p.team&&q.role!=='GK') mates++; }
+        if(dl<16){ if(q.team!==p.team&&q.role!=='GK') crowd++; else if(q.team===p.team&&q.role!=='GK') mates++; }
       }
       const sc=-crowd*3+mates*2;
       if(sc>bs){bs=sc;bestT=cand;}
     }
-    const tx=bestT?bestT.x:clamp(b.x+dir*52,18,FW-18);
+    const tx=bestT?bestT.x:clamp(b.x+dir*78,27,FW-27);
     const ty=bestT?clamp(bestT.y+rnd(-6,6),10,FH-10):clamp(50+rnd(-18,18),12,88);
     lobPassTo(tx,ty,p,rnd(12.5,14.5));
     say(p,pick(['길게!','올린다!']),1.2);
@@ -1751,7 +1899,7 @@ function update(dt){
     else{
       h.t+=dt;
       b.x=p.x+(p.team==='B'?1.0:-1.0); b.y=p.y; b.z=1.4; b.vx=0; b.vy=0; b.vz=0; b.lastTouch=p;
-      moveTo(p, p.team==='B'?clamp(p.x,7,18):clamp(p.x,FW-18,FW-7), clamp(50+(p.y-50)*0.3,36,64), dt, 0.6);
+      moveTo(p, p.team==='B'?clamp(p.x,10,27):clamp(p.x,FW-27,FW-10), clamp(50+(p.y-50)*0.3,36,64), dt, 0.6);
       if(h.t>0.9) distributeGK(p);
     }
   }
@@ -2001,7 +2149,7 @@ function parseAndRun(raw){
       toast(`감독 콜 쿨타임 ${Math.ceil(G.cooldown)}초`);
       return;
     }
-    // 대상 수 기준 차등 버프: 1명 +10(빨강) / 2~3명 +5(노랑) / 4명 이상(+전체) +2(초록)
+    // 대상 수 기준 차등 버프: 1명 +10(빨강) / 2~4명 +5(노랑) / 5명 이상(+전체) +2(초록)
     const liveTgts=Array.isArray(targets)?targets.filter(n=>{const q=blue.find(x=>x.num===n); return q&&q.on;}):[];
     const tier=buffTierCount(liveTgts.length||1);
     const bonus=BUFF_TIER[tier].bonus;
@@ -2205,8 +2353,8 @@ function renderStage(){
     }
     for(const p of blue.filter(q=>q.on)){
       html+='<button class="sbtn pl" type="button" data-subject="B" data-num="'+p.num+'">'
-        +'<span class="stop"><span class="snum">'+p.num+'</span> <span class="snm">'+p.name+'</span> <span class="srole">'+p.role+'</span></span>'
-        +'<span class="sstat"><span class="stbar"><b></b></span> <em class="stval"></em> <span class="sbuf"></span></span>'
+        +'<span class="stop"><span class="snum">'+p.num+'</span> <span class="snm">'+p.name+'</span></span>'
+        +'<span class="sstat"><span class="srole">'+p.role+'</span> <span class="stbar"><b></b></span> <em class="stval"></em> <span class="sbuf"></span></span>'
         +'</button>';
     }
     html+='</div>';
@@ -2224,7 +2372,7 @@ function renderStage(){
     head.textContent=subjectLabel()+' → 상대';
     let html='<div class="cgrid opp">';
     for(const o of red.filter(q=>q.on!==false)){
-      html+='<button class="cbtn" type="button" data-opp="'+o.num+'">'+o.num+' '+o.name+' '+o.role+'</button>';
+      html+='<button class="cbtn" type="button" data-opp="'+o.num+'"><span>'+o.num+' '+o.name+' <span style="opacity:.7">'+o.role+'</span></span></button>';
     }
     html+='</div>';
     body.innerHTML=html;
@@ -2453,7 +2601,7 @@ function fixVoiceNumbers(t){
   });
   return t;
 }
-/* 선수 이름 사전 (블루 6명 + 벤치 2명): 풀네임·이름 2글자·성+이름 첫자 */
+/* 선수 이름 사전 (블루 11명 + 벤치 3명): 풀네임·이름 2글자·성+이름 첫자 */
 const VOICE_NAME_SET=[];
 for(const p of blue){
   VOICE_NAME_SET.push({key:p.name, num:p.num, full:p.name});
@@ -2979,7 +3127,7 @@ ctx.imageSmoothingEnabled=false;
 let dpr=1, bgc=null;
 let vScale=1, vW=100, vH=100; // CSS px per world unit, visible world size (units)
 let sprScale=1;               // 선수·공 도트 스프라이트 배율: 폰 가로 기준(vScale≈3.52)에서 1배, 화면이 커질수록 정수 배(2x·3x…)로 선명하게 확대
-let camX=FW/2;                // camera centre in world x
+let camX=FW/2, camY=FH/2;     // camera centre in world x / y
 let rotated=false;            // 세로 뷰포트 → 앱 셸을 90도 회전해 가로 화면으로 고정
 let topH=30;                  // 상단 점수판 오버레이의 로컬 높이(CSS px) — 지휘부·미니맵이 그 아래에서 시작하게
 function isPortraitViewport(){ return window.innerHeight > window.innerWidth; }
@@ -2999,13 +3147,19 @@ function tryLockLandscape(){
 }
 function computeView(){
   const w=cv.width/dpr, h=cv.height/dpr;
-  vScale=h/FH;                 // 가로 경기장(200×100)이 캔버스 높이를 위아래 여백 없이 꽉 채운다
-  vW=w/vScale; vH=h/vScale;    // 보이는 월드 폭은 200보다 좁아 공을 따라 카메라가 좌우로 이동한다
+  // 경기장(300×100)이 화면 가로의 약 3배(FW/vW≈3), 세로의 약 2배(FH/vH≈2)로 보이도록 확대한다.
+  // 두 조건 중 큰 배율을 써서 어떤 가로 비율에서도 화면이 경기장보다 좁아 공 추적 카메라가 움직인다.
+  vScale=Math.max((2*h)/FH, (3*w)/FW);
+  vW=w/vScale; vH=h/vScale;
   sprScale=Math.max(1, Math.round(vScale/3.52)); // 3.52 = 폰 회전 가로 캔버스(352px) / FH — 도트가 깨지지 않도록 정수 배율로 맞춘다
 }
 function camLimits(){
   if(vW>=FW+2*CAM_M) return [FW/2,FW/2];
   return [vW/2-CAM_M, FW+CAM_M-vW/2];
+}
+function camLimitsY(){
+  if(vH>=FH+2*CAM_M) return [FH/2,FH/2];
+  return [vH/2-CAM_M, FH+CAM_M-vH/2];
 }
 function resize(){
   applyOrientation();
@@ -3021,6 +3175,7 @@ function resize(){
   document.documentElement.style.setProperty('--topH', topH+'px');
   computeView();
   const lim=camLimits(); camX=clamp(camX,lim[0],lim[1]);
+  const limY=camLimitsY(); camY=clamp(camY,limY[0],limY[1]);
   buildBg();
 }
 window.addEventListener('resize',resize);
@@ -3028,17 +3183,19 @@ window.addEventListener('orientationchange',()=>{ tryLockLandscape(); setTimeout
 if(window.visualViewport) window.visualViewport.addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) resize(); });
 function fieldToPx(x,y){
-  const left=camX-vW/2, top=FH/2-vH/2;
+  const left=camX-vW/2, top=camY-vH/2;
   return {x:(x-left)*vScale, y:(y-top)*vScale};
 }
 function updateCamera(dt){
-  const lim=camLimits();
+  const lim=camLimits(), limY=camLimitsY();
   const b=G.ball;
   const active=G.phase==='play'||G.phase==='golden';
-  let tx=active? b.x+clamp((b.vx||0)*0.16,-8,8) : FW/2;
-  tx=clamp(tx,lim[0],lim[1]);
+  let tx=active? b.x+clamp((b.vx||0)*0.16,-10,10) : FW/2;
+  let ty=active? b.y+clamp((b.vy||0)*0.25,-10,10) : FH/2;
+  tx=clamp(tx,lim[0],lim[1]); ty=clamp(ty,limY[0],limY[1]);
   const k=G.freeze>0?1:1-Math.exp(-clamp(dt,0,0.05)*6);
   camX=clamp(camX+(tx-camX)*k,lim[0],lim[1]);
+  camY=clamp(camY+(ty-camY)*k,limY[0],limY[1]);
 }
 
 /* ---- pixel font digits (3x5) & tiny sprite factory ---- */
@@ -3173,13 +3330,14 @@ function buildBg(){
   c.setTransform(pu,0,0,pu,CAM_M*pu,CAM_M*pu);
   c.fillStyle='#07110c'; c.fillRect(-CAM_M,-CAM_M,FW+2*CAM_M,FH+2*CAM_M);
   // mowing stripes (alternating night-grass tones)
+  const sw=FW/10;
   for(let i=0;i<10;i++){
     c.fillStyle=i%2?'#0f2a1a':'#0c2316';
-    c.fillRect(i*20,0,20,FH);
+    c.fillRect(i*sw,0,sw,FH);
   }
   // pixel grass speckle (deterministic)
   let seed=1337; const rng=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
-  for(let i=0;i<900;i++){
+  for(let i=0;i<1350;i++){
     const x=rng()*FW, y=rng()*FH;
     c.fillStyle=rng()<0.5?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.12)';
     c.fillRect(Math.floor(x*2)/2, Math.floor(y*2)/2, 0.5, 0.5);
@@ -3188,12 +3346,12 @@ function buildBg(){
   c.strokeStyle='rgba(232,243,236,0.72)'; c.lineWidth=Math.max(0.5,1.5/pu);
   const ln=(x1,y1,x2,y2)=>{c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();};
   c.strokeRect(0,0,FW,FH);
-  ln(100,0,100,FH);
-  c.beginPath(); c.arc(100,50,14,0,Math.PI*2); c.stroke();
-  c.beginPath(); c.arc(100,50,0.75,0,Math.PI*2); c.fillStyle='rgba(232,243,236,0.72)'; c.fill();
-  c.strokeRect(0,26,22,48); c.strokeRect(FW-22,26,22,48); // penalty boxes
-  c.strokeRect(0,38,8,24);  c.strokeRect(FW-8,38,8,24);   // six-yard boxes
-  c.beginPath(); c.arc(13,50,0.65,0,7); c.fill(); c.beginPath(); c.arc(FW-13,50,0.65,0,7); c.fill();
+  ln(FW/2,0,FW/2,FH);
+  c.beginPath(); c.arc(FW/2,50,14,0,Math.PI*2); c.stroke();
+  c.beginPath(); c.arc(FW/2,50,0.75,0,Math.PI*2); c.fillStyle='rgba(232,243,236,0.72)'; c.fill();
+  c.strokeRect(0,50-PEN_W,PEN_D,PEN_W*2); c.strokeRect(FW-PEN_D,50-PEN_W,PEN_D,PEN_W*2); // penalty boxes
+  c.strokeRect(0,50-SIX_W,SIX_D,SIX_W*2); c.strokeRect(FW-SIX_D,50-SIX_W,SIX_D,SIX_W*2); // six-yard boxes
+  c.beginPath(); c.arc(PEN_SPOT,50,0.65,0,7); c.fill(); c.beginPath(); c.arc(FW-PEN_SPOT,50,0.65,0,7); c.fill();
   // corner arcs
   c.beginPath(); c.arc(0,0,1.6,0,Math.PI/2); c.stroke();
   c.beginPath(); c.arc(FW,0,1.6,Math.PI/2,Math.PI); c.stroke();
@@ -3211,8 +3369,9 @@ function drawMini(w){
   ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.strokeRect(mx+0.5,my+0.5,mw-1,mh-1);
   ctx.beginPath(); ctx.moveTo(mx+mw/2,my); ctx.lineTo(mx+mw/2,my+mh); ctx.stroke();
   const l=clamp((camX-vW/2)/FW,0,1), r=clamp((camX+vW/2)/FW,0,1);
-  ctx.fillStyle='rgba(255,212,94,0.16)'; ctx.fillRect(mx+l*mw,my,(r-l)*mw,mh);
-  if(r-l<0.999){ ctx.strokeStyle='rgba(255,212,94,0.85)'; ctx.strokeRect(mx+l*mw+0.5,my+0.5,Math.max(1,(r-l)*mw-1),mh-1); }
+  const vt=clamp((camY-vH/2)/FH,0,1), vb=clamp((camY+vH/2)/FH,0,1);
+  ctx.fillStyle='rgba(255,212,94,0.16)'; ctx.fillRect(mx+l*mw,my+vt*mh,(r-l)*mw,Math.max(1,(vb-vt)*mh));
+  if(r-l<0.999||vb-vt<0.999){ ctx.strokeStyle='rgba(255,212,94,0.85)'; ctx.strokeRect(mx+l*mw+0.5,my+vt*mh+0.5,Math.max(1,(r-l)*mw-1),Math.max(1,(vb-vt)*mh-1)); }
   for(const p of onField()){
     ctx.beginPath(); ctx.arc(mx+clamp(p.x/FW,0,1)*mw, my+clamp(p.y/FH,0,1)*mh, 1.5, 0, 7);
     ctx.fillStyle=p.team==='B'?'#5dbcff':'#ff8080'; ctx.fill();
@@ -3294,7 +3453,7 @@ function render(){
   ctx.imageSmoothingEnabled=false;
   ctx.fillStyle='#07110c'; ctx.fillRect(0,0,cv.width,cv.height);
   if(bgc){
-    const left=camX-vW/2, top=FH/2-vH/2;
+    const left=camX-vW/2, top=camY-vH/2;
     ctx.drawImage(bgc, Math.round((-CAM_M-left)*vScale*dpr), Math.round((-CAM_M-top)*vScale*dpr));
   }
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -3303,7 +3462,7 @@ function render(){
   // shadows first
   for(const p of onField()) drawShadow(p.x,p.y,p.z,R_PLAYER*1.05,0.42);
   drawShadow(G.ball.x,G.ball.y,G.ball.z,R_BALL*1.6,0.5);
-  // 버프 오로라: 버프 활성 선수 발밑에 티어 색(1명 빨강 · 2~3명 노랑 · 전체 초록)의 빛나는 링 + 글로우
+  // 버프 오로라: 버프 활성 선수 발밑에 티어 색(1명 빨강 · 2~4명 노랑 · 5명 이상/전체 초록)의 빛나는 링 + 글로우
   const aurT=(typeof performance!=='undefined'?performance.now():Date.now())/1000;
   for(const p of onField()){
     if(!buffActive(p)) continue;
