@@ -1208,6 +1208,7 @@
     <button class="qbtn" id="qbDef" type="button">🛡<b>수비</b></button>
     <button class="qbtn" id="qbAtk" type="button">⚔<b>공격</b></button>
     <button class="qbtn" id="qbPraise" type="button">👍<b>칭찬</b></button>
+    <button class="qbtn" id="qbPow" type="button">🔥<b>필살기</b></button>
   </div>
   <div id="floatright">
     <button id="btnDrawer" type="button" aria-label="지휘부 열기/닫기" title="지휘부 열기/닫기">📋</button>
@@ -1303,6 +1304,7 @@ const G={
   ball:{x:FW/2,y:FH/2,z:0,vx:0,vy:0,vz:0,spin:0,lastTouch:null,shot:false,shooter:null,passTo:null,gkMissed:null,barCd:0,stillT:0},
   tactic:{line:0,press:0,width:0,onetouch:false,timekill:false,delay:false},
   cooldown:0, // coach buff cooldown
+  powerB:0, powerR:0, // 필살기 게이지 0~100 — 점유 중에만 참 (15초 점유 = 풀게이지)
   stats:{shotsB:0,shotsR:0,posB:0,posR:0},
   freeze:0, banner:'', bannerT:0,
   marks:{}, // blue player num -> red player num (man-mark)
@@ -1735,7 +1737,10 @@ function lobPassTo(tx,ty,p,forceVz){
   p.kickLock=0.42; p.touchCd=0.3; p.kickAnim=0.14;
 }
 function doShoot(p,style){
-  sfx('kickHard');
+  // 레드팀 필살기: 게이지가 차면 슛이 자동으로 파워슛으로 강화됨
+  if(p.team==='R'&&G.powerR>=100){ style='special'; G.powerR=0; }
+  const special=style==='special';
+  sfx(special?'shootPower':'kickHard');
   const bl=p.team==='B', gx=bl?FW:0;
   const b=G.ball;
   if(p.team==='B')G.stats.shotsB++;else G.stats.shotsR++;
@@ -1745,7 +1750,7 @@ function doShoot(p,style){
   const buffed=p.buffUntil>absT;
   const aimNoise=(buffed&&p.buffKind==='슈팅')?0.65:1;
   // aim for the open corner (far post / away from the keeper and defenders); inaccuracy pulls it around
-  let ty=ev.aimY+rnd(-1,1)*(1-accv)*6.7*aimNoise+rnd(-1,1)*0.67;
+  let ty=ev.aimY+rnd(-1,1)*(1-accv)*6.7*aimNoise*(special?0.35:1)+rnd(-1,1)*0.67;
   ty=clamp(ty, GOAL_Y1+1.0, GOAL_Y2-1.0);
   const spdBase=(48+effStat(p,'shoot')*0.23)*1.45;
   if(!style){
@@ -1753,7 +1758,12 @@ function doShoot(p,style){
     else if(d>38) style='power'; else style='ground';
   }
   const dd=Math.hypot(gx-b.x, ty-b.y)||1;
-  if(style==='chip'){
+  if(special){
+    const spd=spdBase*1.9; // 필살기 파워슛 — 골키퍼 선방율은 공 속도에 반비례해 자연히 급감
+    b.vx=(gx-b.x)/dd*spd; b.vy=(ty-b.y)/dd*spd; b.vz=rnd(0.8,1.6);
+    banner('🔥 필살기 파워슛!');
+    say(p,pick(['필살기다!!','받아라!!','폭발한다!!']));
+  } else if(style==='chip'){
     const vz=12.5, T=2*vz/G_BALL;
     const vh=clamp(dd/T,16,50);
     b.vx=(gx-b.x)/dd*vh; b.vy=(ty-b.y)/dd*vh; b.vz=vz; b.z=Math.max(b.z,0.05);
@@ -2369,7 +2379,7 @@ function slideUpdate(p,dt){
   const b=G.ball;
   if(p.slideT>0){
     p.slideT-=dt;
-    steer(p,p.sdx*26,p.sdy*26);               // 돌진 유지
+    steer(p,0,0);                              // 조향 없음 — 던진 방향 그대로 몸이 미끄러짐 (속도는 통합 루프에서 유지)
     if(Math.hypot(p.x-b.x,p.y-b.y)<KICK_R*1.15&&b.z<0.9){
       // 성공: 공을 강하게 걷어냄
       b.vx=p.sdx*rnd(20,30)+rnd(-4,4); b.vy=p.sdy*rnd(20,30)+rnd(-5,5); b.vz=rnd(1,2.5);
@@ -2922,6 +2932,7 @@ function update(dt){
 
   const prevCtrl=G.ctrl;
   G.ctrl=computeCarrier();
+  if(G.ctrl) { const key=G.ctrl.team==='B'?'powerB':'powerR'; G[key]=Math.min(100,G[key]+dt*100/15); } // 필살기 게이지: 점유 중에만 충전
   if(prevCtrl&&prevCtrl!==G.ctrl) prevCtrl.urgentCmd=null; // 소유가 바뀌면 이전 점유자의 대기 명령 정리
 
   // ---- outfield AI: only sets desired velocities (dvx,dvy)
@@ -2951,11 +2962,18 @@ function update(dt){
 
   // ---- integrate players: acceleration-limited velocity, momentum, jump gravity
   for(const p of onField()){
-    const acc=p.z>0?P_AIR_ACCEL:P_ACCEL;
-    const ax=p.dvx-p.vx, ay=p.dvy-p.vy; const al=Math.hypot(ax,ay);
-    const mx=acc*dt;
-    if(al>mx&&al>1e-6){ p.vx+=ax/al*mx; p.vy+=ay/al*mx; } else { p.vx=p.dvx; p.vy=p.dvy; }
-    p.dvx=0; p.dvy=0;
+    if(p.slideT>0){
+      // 슬라이딩: 조향 없이 던진 방향으로만 — 속도는 시간이 지나며 감속
+      const spd=20+10*(p.slideT/0.55);
+      p.vx=p.sdx*spd; p.vy=p.sdy*spd;
+      p.dvx=0; p.dvy=0;
+    } else {
+      const acc=p.z>0?P_AIR_ACCEL:P_ACCEL;
+      const ax=p.dvx-p.vx, ay=p.dvy-p.vy; const al=Math.hypot(ax,ay);
+      const mx=acc*dt;
+      if(al>mx&&al>1e-6){ p.vx+=ax/al*mx; p.vy+=ay/al*mx; } else { p.vx=p.dvx; p.vy=p.dvy; }
+      p.dvx=0; p.dvy=0;
+    }
     p.x+=p.vx*dt; p.y+=p.vy*dt;
     if(p.z>0||p.vz>0){
       p.vz-=G_PLAYER*dt; p.z+=p.vz*dt;
@@ -3588,6 +3606,14 @@ function renderCooldown(){
   const qd=$('qbDef'),qa=$('qbAtk');
   if(qd) qd.classList.toggle('live',!!G.tactic.delay);
   if(qa){ const ps=blue.filter(p=>p.on&&p.role!=='GK'); qa.classList.toggle('live',ps.length>0&&ps.every(p=>p.boxMode)); }
+  const qp=$('qbPow');
+  if(qp){
+    const full=G.powerB>=100;
+    qp.classList.toggle('live',full);
+    const lb=qp.querySelector('b');
+    const tx=full?'필살기!':'필살기 '+Math.floor(G.powerB)+'%';
+    if(lb&&lb.textContent!==tx) lb.textContent=tx;
+  }
 }
 function runCommand(raw){
   parseAndRun(normalizeVoiceText(raw));
@@ -5064,6 +5090,12 @@ onTap($('qbAtk'),()=>{ // 박스 침투는 공격수·미드만 — 전체 적�
 });
 onTap($('qbPraise'),()=>toast(runCommand('전체 잘했어')));
 onTap($('btnDrawer'),()=>document.documentElement.classList.toggle('drawer'));
+onTap($('qbPow'),()=>{
+  if(G.powerB<100){ toast(`필살기 게이지 ${Math.floor(G.powerB)}% — 점유로 채우세요`); sfx('error'); return; }
+  if(!(G.ctrl&&G.ctrl.team==='B')){ toast('우리가 공을 잡고 있을 때만'); sfx('error'); return; }
+  G.powerB=0;
+  doShoot(G.ctrl,'special');
+});
 onTap($('btnKick'),()=>{
   tryLockLandscape(); // 사용자 제스처 안에서 네이티브 가로 잠금 재시도
   const ov=$('ovReady'); ov.classList.add('leaving'); setTimeout(()=>ov.classList.add('hidden'),360);
@@ -5233,6 +5265,7 @@ function sfx(name,dl){
       // ---- match: ball & body ----
       case 'kickSoft': noiseHit(0.045,d,800,0.22); tone(150,0.06,d,'sine',0.28,62); break;
       case 'kickHard': noiseHit(0.06,d,1300,0.3); tone(170,0.11,d,'sine',0.5,48); break;
+      case 'shootPower': noiseHit(0.09,d,1600,0.38); tone(150,0.2,d,'sine',0.6,40); tone(600,0.3,d+0.02,'sawtooth',0.22,220); crowdSwell(0.3,1.1,d+0.03); break;
       case 'header':   noiseHit(0.04,d,500,0.2); tone(115,0.07,d,'sine',0.24,58); break;
       case 'tackle':   noiseHit(0.07,d,600,0.3); tone(95,0.12,d,'sine',0.34,45); break;
       case 'bounce':   tone(135,0.045,d,'sine',0.06,70); break;
