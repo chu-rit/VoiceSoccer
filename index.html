@@ -3342,13 +3342,17 @@ function buildBg(){
   bgc.width=bw; bgc.height=bh;
   const c=bgc.getContext('2d');
   c.setTransform(pu,0,0,pu,CAM_M*pu,CAM_M*pu);
-  c.fillStyle='#07110c'; c.fillRect(-CAM_M,-CAM_M,FW+2*CAM_M,FH+2*CAM_M);
+  c.fillStyle='#0a2415'; c.fillRect(-CAM_M,-CAM_M,FW+2*CAM_M,FH+2*CAM_M);
   // mowing stripes (alternating night-grass tones)
   const sw=FW/10;
   for(let i=0;i<10;i++){
-    c.fillStyle=i%2?'#0f2a1a':'#0c2316';
+    c.fillStyle=i%2?'#1d6b34':'#175c2c';
     c.fillRect(i*sw,0,sw,FH);
   }
+  // floodlight glow (시안 톤)
+  const glow=c.createRadialGradient(FW/2,FH/2,10,FW/2,FH/2,FW*0.62);
+  glow.addColorStop(0,'rgba(255,255,220,0.14)'); glow.addColorStop(1,'rgba(0,0,0,0.22)');
+  c.fillStyle=glow; c.fillRect(0,0,FW,FH);
   // pixel grass speckle (deterministic)
   let seed=1337; const rng=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
   for(let i=0;i<1350;i++){
