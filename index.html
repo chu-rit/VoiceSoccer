@@ -285,6 +285,68 @@
   #ovReady .title-how span:nth-child(2){animation-delay:.06s}#ovReady .title-how span:nth-child(3){animation-delay:.12s}
   #ovReady .title-how span:nth-child(4){animation-delay:.18s}#ovReady .title-how span:nth-child(5){animation-delay:.24s}
   #ovReady #btnKick{animation:chipIn .5s ease-out .3s both;}
+
+  /* ── 디자인 묶음 13: 피드백·가독성·작은 화면 보완 ── */
+  /* 킥오프 전환: #kickFx/.leaving에 스타일이 없어 글자가 상시 떠 있던 것 수정 */
+  #kickFx{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;font-family:'Black Han Sans','Pretendard',sans-serif;font-size:clamp(38px,calc(var(--appH,390px)*.15),72px);letter-spacing:4px;color:#a6ff7a;text-shadow:0 3px 0 #14532d,0 0 28px rgba(124,252,77,.7);}
+  #kickFx.go{animation:kickPop 1.1s ease-out both;}
+  @keyframes kickPop{0%{opacity:0;transform:scale(.6)}18%{opacity:1;transform:scale(1.08)}32%{transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(1.04) translateY(-10px)}}
+  #ovReady{transition:opacity .36s ease,transform .36s ease;}
+  #ovReady.leaving{opacity:0;transform:scale(1.04);pointer-events:none;}
+  /* 토스트: 배경판 + 종류별 색(성공 초록·경고 빨강·음성 파랑) + 등장 팝 */
+  #toast{height:auto;min-height:17px;line-height:1.25;padding:2px 8px;border-radius:999px;background:rgba(6,18,11,.72);border:1px solid rgba(255,212,94,.28);}
+  #toast[data-kind="ok"]{color:#a6ff7a;border-color:rgba(124,252,77,.55);}
+  #toast[data-kind="warn"]{color:#ffb1b1;border-color:rgba(245,91,91,.6);}
+  #toast[data-kind="voice"]{color:#a9d8ff;border-color:rgba(95,188,255,.55);}
+  #toast.pop{animation:toastPop .28s ease-out;}
+  @keyframes toastPop{0%{transform:scale(.94)}55%{transform:scale(1.03)}100%{transform:scale(1)}}
+  /* 버튼 공통: 전환·포커스 링·호버(마우스 환경만) */
+  .sbtn,.cbtn,.tbtn,.diffbtn,#btnMic,.bigbtn{transition:background .15s ease,border-color .15s ease,box-shadow .15s ease,transform .08s ease;}
+  .sbtn:focus-visible,.cbtn:focus-visible,.tbtn:focus-visible,.diffbtn:focus-visible,#btnMic:focus-visible,.bigbtn:focus-visible{outline:2px solid #7CFC4D;outline-offset:1px;}
+  @media (hover:hover){.sbtn:hover,.cbtn:hover{border-color:rgba(255,212,94,.65);background:rgba(42,68,50,.85);}}
+  .cbtn.live::after{content:'●';margin-left:5px;font-size:8px;color:#7CFC4D;text-shadow:0 0 6px rgba(124,252,77,.9);}
+  .tac{transition:background .15s ease,border-color .15s ease,color .15s ease;}
+  .tac.on::before{content:'● ';color:#7CFC4D;font-size:8px;vertical-align:1px;}
+  #stageTitle{padding:2px 8px;border-radius:999px;background:rgba(64,50,12,.45);border:1px solid rgba(255,212,94,.3);}
+  #cdTag{padding:2px 6px;border-radius:999px;}
+  #cdTag.on{background:rgba(86,22,22,.65);border:1px solid rgba(245,91,91,.55);color:#ffd6d6;}
+  /* 주어 버튼 상태: 버프 중 금테, 체력 바닥 빨간 테 */
+  .sbtn.buffed{border-color:rgba(255,212,94,.85);box-shadow:0 0 8px rgba(255,212,94,.35) inset;}
+  .sbtn.lowst{border-color:rgba(245,91,91,.8);}
+  .sbtn.lowst .stval{color:#ff9a9a;font-weight:800;}
+  /* 대인마크·교체 목록: 2줄 구조(이름 / 역할·상태) */
+  .cbtn.oppbtn,.cbtn.benchbtn{flex-direction:column;gap:1px;line-height:1.12;padding:2px 3px;}
+  .cbtn .l1{max-width:100%;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cbtn .l2{max-width:100%;font-size:clamp(8px,calc(var(--appH,390px)*.021),10px);font-weight:700;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cbtn.oppbtn{background:rgba(52,22,22,.72);border-color:rgba(245,91,91,.45);color:#ffdede;}
+  .cbtn.oppbtn.marked{border-color:var(--gold);box-shadow:0 0 8px rgba(255,212,94,.4) inset;}
+  .cbtn .marktag{color:var(--gold);}
+  .cbtn .fresh{color:#7CFC4D;}
+  /* 마이크: 듣는 중 빨간 점 펄스 */
+  #btnMic{display:flex;align-items:center;justify-content:center;gap:6px;}
+  #btnMic.listening::before{content:'';width:9px;height:9px;border-radius:50%;background:#ff5b5b;box-shadow:0 0 8px rgba(255,91,91,.95);animation:micDot .7s ease-in-out infinite alternate;}
+  @keyframes micDot{from{transform:scale(.75);opacity:.6}to{transform:scale(1.15);opacity:1}}
+  /* 점수판: 득점 팝, 막판 10초 시계 경고, 페이즈 알약 */
+  .teamScore .sc{display:inline-block;}
+  .teamScore .sc.pop{animation:scorePop .55s ease-out;}
+  @keyframes scorePop{0%{transform:scale(1)}35%{transform:scale(1.55)}100%{transform:scale(1)}}
+  #phaseLbl{padding:1px 6px;border-radius:999px;background:rgba(64,50,12,.55);border:1px solid rgba(255,212,94,.35);}
+  #clock.urgent{color:#ff8080;animation:clockUrgent .5s ease-in-out infinite alternate;}
+  @keyframes clockUrgent{from{text-shadow:none}to{text-shadow:0 0 12px rgba(245,91,91,.95)}}
+  /* 작은 높이 화면: 잘리지 않게 압축 + 지휘부 스크롤 허용 */
+  #stagebody{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,212,94,.4) transparent;}
+  html.compactH #tacticbar{padding:3px 6px;gap:3px;}
+  html.compactH .tac{padding:1px 6px;font-size:9px;}
+  html.compactH #cmdzone{padding:3px 6px;}
+  html.compactH #toast{min-height:15px;font-size:10px;}
+  html.compactH .sgrid{grid-template-rows:22px 20px repeat(4,24px);gap:3px;}
+  html.compactH .cgrid.team{grid-auto-rows:27px;}
+  html.compactH .cgrid.solo,html.compactH .cgrid.grp{grid-auto-rows:30px;}
+  html.compactH .cgrid.opp{grid-auto-rows:27px;}
+  html.compactH .cgrid.bench{grid-auto-rows:30px;}
+  html.compactH #btnMic{min-height:24px;font-size:12px;}
+  html.compactH .title-how{display:none;}
+  @media (prefers-reduced-motion:reduce){#kickFx.go,#toast.pop,.teamScore .sc.pop,#clock.urgent,#btnMic.listening,#btnMic.listening::before{animation:none;}}
 </style>
 </head>
 <body>
@@ -351,7 +413,7 @@
     <span class="tac" id="tacOwn">볼유직 관대</span>
   </div>
   <div id="cmdzone" data-stage="1" data-list="">
-    <div id="toast">주어를 고르세요 — 🌐 전체 · 포지션 · 선수</div>
+    <div id="toast" role="status" aria-live="polite">주어를 고르세요 — 🌐 전체 · 포지션 · 선수</div>
     <div id="stagehead">
       <button class="tbtn hidden" id="btnBack" type="button">← 주어</button>
       <span id="stageTitle">👤 주어 선택</span>
@@ -359,7 +421,7 @@
     </div>
     <div id="stagebody"></div>
     <div id="microw">
-      <button id="btnMic" type="button" aria-pressed="false">🎤 말하기</button>
+      <button id="btnMic" type="button" aria-pressed="false" aria-label="음성 지휘 켜기/끄기" title="눌러서 음성 지휘 시작">🎤 말하기</button>
     </div>
   </div>
   </div>
@@ -542,7 +604,7 @@ function targetPos(p){
 /* ================= misc engine helpers ================= */
 let absT=0;
 function say(p,text,dur){p.bubble=text;p.bubbleT=dur||2.2;}
-function banner(msg,dur){G.banner=msg;G.bannerT=dur||1.2;}
+function banner(msg,dur){G.banner=msg;G.bannerT=dur||1.2;G.bannerDur=G.bannerT;}
 function stFrac(p){ return clamp(p.st/Math.max(1,p.maxSt),0,1); } // current stamina relative to this player's (shrinking) ceiling
 /* ── 지목 버프: 대상 수에 따른 차등 스탯 가산 (+10 빨강 / +5 노랑 / +2 초록) ── */
 const BUFF_TIER={
@@ -1095,7 +1157,7 @@ function goal(team){
   G.setPiece=null; G.gkHold=null; G.ctrl=null;
   const b=G.ball; b.shot=false; b.passTo=null;
   G.goalNet={team, t:1.15};
-  G.freeze=1.25; G.banner='GOAL!'; G.bannerT=1.25;
+  G.freeze=1.25; G.banner='GOAL!'; G.bannerT=1.25; G.bannerDur=1.25;
   initAudio();beep(988,0.15);beep(1319,0.3,0.15);
   if(G.phase==='golden'){ G.goalNet=null; finishMatch(); }
 }
@@ -2429,7 +2491,8 @@ function renderStage(){
     head.textContent=subjectLabel()+' → 상대';
     let html='<div class="cgrid opp">';
     for(const o of red.filter(q=>q.on!==false)){
-      html+='<button class="cbtn" type="button" data-opp="'+o.num+'"><span>'+o.num+' '+o.name+' <span style="opacity:.7">'+o.role+'</span></span></button>';
+      const mk=blue.find(q=>q.on&&q.markId===o.num);
+      html+='<button class="cbtn oppbtn'+(mk?' marked':'')+'" type="button" data-opp="'+o.num+'"><span class="l1">'+o.num+' '+o.name+'</span><span class="l2">'+o.role+(mk?' · <span class="marktag">🎯'+mk.num+'번 마크중</span>':'')+'</span></button>';
     }
     html+='</div>';
     body.innerHTML=html;
@@ -2440,7 +2503,7 @@ function renderStage(){
     head.textContent=subjectLabel()+' → 교체';
     let html='<div class="cgrid bench">';
     for(const b of blue.filter(q=>!q.on)){
-      html+='<button class="cbtn sub" type="button" data-bench="'+b.num+'">'+b.num+' '+b.name+' '+b.role+'</button>';
+      html+='<button class="cbtn sub benchbtn" type="button" data-bench="'+b.num+'"><span class="l1">'+b.num+' '+b.name+'</span><span class="l2">'+b.role+' · 체력 '+Math.round(b.st)+(b.st>=90?' · <span class="fresh">쌩쌩</span>':'')+'</span></button>';
     }
     html+='</div>';
     body.innerHTML=html;
@@ -2525,6 +2588,8 @@ function renderSubjectStatus(){
     if(val){ const tx=String(Math.round(p.st)); if(val.textContent!==tx) val.textContent=tx; }
     const bf=b.querySelector('.sbuf');
     if(bf){ const tx=p.buffUntil>absT?'✨':''; if(bf.textContent!==tx) bf.textContent=tx; }
+    b.classList.toggle('buffed',p.buffUntil>absT);
+    b.classList.toggle('lowst',stFrac(p)<=0.25);
   }
 }
 function renderLiveStates(){
@@ -2983,6 +3048,7 @@ function setMicUI(on){
   b.classList.toggle('listening',on);
   b.textContent=on?'⏹ 실시간 지휘 중':'🎤 말하기';
   b.setAttribute('aria-pressed',on?'true':'false');
+  b.title=on?'듣는 중 — 눌러서 음성 지휘 종료':'눌러서 음성 지휘 시작';
 }
 function stopMic(){
   // 끄기 요청 즉시 상태를 먼저 끝내고(잔여 onresult/onend가 되살리지 못하게) 세션 핸들러를 비운 뒤 abort한다
@@ -3227,7 +3293,9 @@ function resize(){
   const ch=Math.max(1, rotated ? r.width : r.height);
   const w=Math.max(1,Math.round(cw*dpr)), h=Math.max(1,Math.round(ch*dpr));
   if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; }
-  document.documentElement.style.setProperty('--appH', Math.round(rotated?window.innerWidth:window.innerHeight)+'px');
+  const appH=Math.round(rotated?window.innerWidth:window.innerHeight);
+  document.documentElement.style.setProperty('--appH', appH+'px');
+  document.documentElement.classList.toggle('compactH', appH<345);
   topH=$('topbar').offsetHeight||30;
   document.documentElement.style.setProperty('--topH', topH+'px');
   computeView();
@@ -3457,6 +3525,11 @@ function drawMini(w){
     ctx.beginPath(); ctx.arc(mx+clamp(p.x/FW,0,1)*mw, my+clamp(p.y/FH,0,1)*mh, 1.5, 0, 7);
     ctx.fillStyle=p.team==='B'?'#5dbcff':'#ff8080'; ctx.fill(); ctx.strokeStyle='rgba(0,0,0,0.55)'; ctx.lineWidth=0.6; ctx.stroke();
   }
+  const sel=targetPlayer();
+  if(sel&&sel.on!==false){
+    ctx.beginPath(); ctx.arc(mx+clamp(sel.x/FW,0,1)*mw, my+clamp(sel.y/FH,0,1)*mh, 3.4, 0, 7);
+    ctx.strokeStyle='#ffd45e'; ctx.lineWidth=1.4; ctx.stroke();
+  }
   const b=G.ball;
   ctx.beginPath(); ctx.arc(mx+clamp(b.x/FW,0,1)*mw, my+clamp(b.y/FH,0,1)*mh, 2.3, 0, 7);
   ctx.fillStyle='#ffd45e'; ctx.fill(); ctx.strokeStyle='#000'; ctx.lineWidth=0.8; ctx.stroke();
@@ -3519,6 +3592,8 @@ function drawShadow(x,y,z,rWorld,alphaBase){
   const sc=1/(1+z*0.1);
   const rx=Math.max(1,rWorld*vScale*sc), ry=Math.max(1,rx*0.55);
   const al=Math.max(0.04,alphaBase/(1+z*0.55));
+  ctx.fillStyle='rgba(0,0,0,'+(al*0.35).toFixed(3)+')';
+  ctx.beginPath(); ctx.ellipse(p.x,p.y,rx*1.45,ry*1.45,0,0,Math.PI*2); ctx.fill();
   ctx.fillStyle='rgba(0,0,0,'+al.toFixed(3)+')';
   ctx.beginPath(); ctx.ellipse(p.x,p.y,rx,ry,0,0,Math.PI*2); ctx.fill();
 }
@@ -3557,6 +3632,43 @@ function render(){
   // shadows first
   for(const p of onField()) drawShadow(p.x,p.y,p.z,R_PLAYER*1.05,0.42);
   drawShadow(G.ball.x,G.ball.y,G.ball.z,R_BALL*1.6,0.5);
+  // 묶음13 가독성: 대인마크 연결선·대상 링 / 볼 소유 링 / 패스 받을 선수 표시 / 세트피스 지점 링
+  {
+    const s=sprScale;
+    ctx.save();
+    for(const p of onField()){
+      if(p.team!=='B'||p.markId==null) continue;
+      const o=red.find(q=>q.num===p.markId&&q.on!==false); if(!o) continue;
+      const a=fieldToPx(p.x,p.y), c=fieldToPx(o.x,o.y);
+      ctx.strokeStyle='rgba(255,212,94,0.4)'; ctx.lineWidth=Math.max(1,1.2*s);
+      ctx.setLineDash([5*s,5*s]); ctx.lineDashOffset=-absT*18*s;
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(c.x,c.y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle='rgba(245,91,91,0.9)'; ctx.lineWidth=Math.max(1,1.6*s);
+      ctx.beginPath(); ctx.ellipse(c.x,c.y,12*s,5*s,0,0,Math.PI*2); ctx.stroke();
+    }
+    if(G.ctrl&&G.ctrl.on!==false){
+      const c=fieldToPx(G.ctrl.x,G.ctrl.y);
+      ctx.strokeStyle=G.ctrl.team==='B'?'rgba(95,188,255,0.95)':'rgba(255,128,128,0.95)';
+      ctx.lineWidth=Math.max(1.2,2*s);
+      ctx.beginPath(); ctx.ellipse(c.x,c.y,13.5*s,5.8*s,0,0,Math.PI*2); ctx.stroke();
+    }
+    const pt=G.ball.passTo;
+    if(pt&&pt.on!==false&&pt!==G.ctrl){
+      const c=fieldToPx(pt.x,pt.y), bob=Math.sin(absT*7)*1.6*s;
+      ctx.fillStyle='rgba(166,255,122,0.95)';
+      ctx.beginPath(); ctx.moveTo(c.x-5*s,c.y-34*s+bob); ctx.lineTo(c.x+5*s,c.y-34*s+bob); ctx.lineTo(c.x,c.y-27*s+bob); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='rgba(166,255,122,0.55)'; ctx.lineWidth=Math.max(1,1.3*s);
+      ctx.beginPath(); ctx.ellipse(c.x,c.y,11*s,4.6*s,0,0,Math.PI*2); ctx.stroke();
+    }
+    if(G.setPiece&&G.setPiece.spot){
+      const c=fieldToPx(G.setPiece.spot.x,G.setPiece.spot.y);
+      const pr=(9+Math.sin(absT*6)*1.8)*s;
+      ctx.strokeStyle='rgba(255,255,255,0.85)'; ctx.lineWidth=Math.max(1,1.6*s);
+      ctx.beginPath(); ctx.ellipse(c.x,c.y,pr,pr*0.45,0,0,Math.PI*2); ctx.stroke();
+    }
+    ctx.restore();
+  }
   // 버프 오로라: 버프 활성 선수 발밑에 티어 색(1명 빨강 · 2~4명 노랑 · 5명 이상/전체 초록)의 빛나는 링 + 글로우
   const aurT=(typeof performance!=='undefined'?performance.now():Date.now())/1000;
   for(const p of onField()){
@@ -3640,12 +3752,19 @@ function render(){
     // name (below the feet, on the grass)
     const nameY=groundY+Math.round(11*s);
     ctx.font=Math.round(9*s)+'px Galmuri11, Pretendard, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    const nw=ctx.measureText(p.name).width+Math.round(6*s), nh=Math.round(11*s);
-    ctx.fillStyle=p.team==='B'?'rgba(10,32,64,0.72)':'rgba(64,14,14,0.72)';
+    const label=p.num+' '+p.name;
+    const nw=ctx.measureText(label).width+Math.round(7*s), nh=Math.round(11*s);
+    ctx.fillStyle=p.team==='B'?'rgba(10,32,64,0.78)':'rgba(64,14,14,0.78)';
     rrect(cx-nw/2,nameY-nh/2,nw,nh,Math.round(3*s)); ctx.fill();
-    ctx.fillStyle='rgba(240,248,242,0.95)'; ctx.fillText(p.name, cx, nameY);
+    ctx.strokeStyle=p.team==='B'?'rgba(95,188,255,0.55)':'rgba(255,128,128,0.55)'; ctx.lineWidth=Math.max(1,s*0.8); ctx.stroke();
+    ctx.fillStyle='rgba(240,248,242,0.97)'; ctx.fillText(label, cx, nameY);
+    let subY=nameY+Math.round(10*s);
+    if(p.exhausted){
+      ctx.fillStyle='#ffb35e'; ctx.font='bold '+Math.round(8*s)+'px Pretendard, sans-serif';
+      ctx.fillText('😮‍💨 지침', cx, subY); subY+=Math.round(9*s);
+    }
     if(p.team==='B'&&p.mental<70){
-      ctx.fillStyle='#9ad2ff'; ctx.font=Math.round(8*s)+'px Galmuri11, sans-serif'; ctx.fillText('💧'+Math.round(p.mental), cx, groundY+Math.round(20*s));
+      ctx.fillStyle='#9ad2ff'; ctx.font=Math.round(8*s)+'px Galmuri11, sans-serif'; ctx.fillText('💧'+Math.round(p.mental), cx, subY);
     }
     if((touch.team===p.team&&touch.num===p.num)||(touch.team==='G'&&p.team==='B'&&p.role===touch.grp)){
       // 지목된 선수 표시: 발밑 금색 링 + 머리 위 화살표
@@ -3683,25 +3802,47 @@ function render(){
     ctx.textAlign='center';
   }
   if(G.banner){
-    // 골 배너 묶음5: 배경판+외곽선, GOAL은 크게
+    // 골 배너 묶음5 + 묶음13: 종류별 색·등장 팝·퇴장 페이드·작은 화면 크기 보정
     const isGoal=G.banner.indexOf('GOAL')>=0;
-    const bfs=isGoal?54:30;
+    const isFoul=G.banner.indexOf('파울')>=0;
+    const isPost=G.banner.indexOf('골대')>=0||G.banner.indexOf('크로스바')>=0;
+    const bfs=Math.round(Math.min(isGoal?54:30, w*(isGoal?0.11:0.075)));
+    const dur=G.bannerDur||1.2, age=dur-G.bannerT;
+    const pop=age<0.18?0.8+0.2*(age/0.18):1;
+    const fade=G.bannerT<0.25?Math.max(0,G.bannerT/0.25):1;
+    ctx.save();
+    ctx.globalAlpha=fade;
+    ctx.translate(w/2,h*0.42); ctx.scale(pop,pop); ctx.translate(-w/2,-h*0.42);
     ctx.font='bold '+bfs+'px Black Han Sans, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     const btw=ctx.measureText(G.banner).width, bpad=isGoal?34:22, bh2=bfs+22;
-    ctx.fillStyle=isGoal?'rgba(20,60,28,0.82)':'rgba(6,18,11,0.78)';
+    ctx.fillStyle=isGoal?'rgba(20,60,28,0.85)':isFoul?'rgba(70,18,18,0.85)':'rgba(6,18,11,0.8)';
     rrect(w/2-btw/2-bpad,h*0.42-bh2/2,btw+bpad*2,bh2,14); ctx.fill();
-    ctx.strokeStyle=isGoal?'rgba(124,252,77,0.9)':'rgba(255,212,94,0.75)'; ctx.lineWidth=2; ctx.stroke();
+    ctx.strokeStyle=isGoal?'rgba(124,252,77,0.95)':isFoul?'rgba(245,91,91,0.9)':isPost?'rgba(255,179,94,0.9)':'rgba(255,212,94,0.8)'; ctx.lineWidth=2; ctx.stroke();
     ctx.lineWidth=5; ctx.strokeStyle='rgba(0,0,0,0.65)'; ctx.strokeText(G.banner,w/2,h*0.42);
-    ctx.fillStyle=isGoal?'#a6ff7a':'rgba(255,212,94,0.98)';
+    ctx.fillStyle=isGoal?'#a6ff7a':isFoul?'#ffb1b1':isPost?'#ffc98a':'rgba(255,212,94,0.98)';
     ctx.fillText(G.banner,w/2,h*0.42);
+    ctx.restore();
   }
   drawMini(w);
   ctx.setTransform(1,0,0,1,0,0);
 }
 
 /* ================= UI wiring ================= */
-function toast(msg){$('toast').textContent=msg;}
-function updateScore(){$('scoreBlue').textContent=G.scoreB;$('scoreRed').textContent=G.scoreR;}
+function toast(msg){
+  const el=$('toast'); el.textContent=msg;
+  el.dataset.kind=/^✔|교체 완료|우리팀 골/.test(msg)?'ok'
+    :/쿨타임|못 찾|없어요|미지원|실패|권한|오류|먼저 고르|넣어주세요|역효과|무시/.test(msg)?'warn'
+    :msg.indexOf('🎙')===0?'voice':'';
+  if(msg.indexOf('🎙')!==0){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+}
+let prevScoreB=0, prevScoreR=0;
+function updateScore(){
+  const sb=$('scoreBlue'), sr=$('scoreRed');
+  sb.textContent=G.scoreB; sr.textContent=G.scoreR;
+  if(G.scoreB!==prevScoreB){ sb.classList.remove('pop'); void sb.offsetWidth; sb.classList.add('pop'); }
+  if(G.scoreR!==prevScoreR){ sr.classList.remove('pop'); void sr.offsetWidth; sr.classList.add('pop'); }
+  prevScoreB=G.scoreB; prevScoreR=G.scoreR;
+}
 // 화면(clientX,clientY) → 캔버스 로컬(CSS px) 좌표. 회전 상태를 실제 회전 행렬대로 역변환한다.
 // rotate(90deg) 시계방향: 로컬 x축 → 화면 +y(아래), 로컬 y축 → 화면 -x(왼쪽)
 //   screenX = rect.right - ly,  screenY = rect.top + lx  →  lx = clientY - rect.top, ly = rect.right - clientX
@@ -3830,7 +3971,11 @@ function loop(ts){
   try{
     update(dt);
     updateCamera(dt);
-    if(G.phase==='play'||G.phase==='golden'){$('clock').textContent=fmt(G.t);}
+    if(G.phase==='play'||G.phase==='golden'){
+      const ck=$('clock'), tx=fmt(G.t);
+      if(ck.textContent!==tx) ck.textContent=tx;
+      ck.classList.toggle('urgent', (G.phase==='golden'?G.GOLDEN:G.HALF)-G.t<=10);
+    }
     render();
     renderCooldown();
   }catch(err){
