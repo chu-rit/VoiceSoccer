@@ -522,9 +522,9 @@
 
   /* ── 비주얼 완성도: 시안 수준 질감 (생성 에셋 배경·잔디·관중 + 광택 UI) ── */
   #ovReady{
-    background:
-      linear-gradient(180deg,rgba(3,10,24,.18) 0%,rgba(3,10,24,0) 34%,rgba(2,14,8,.28) 72%,rgba(2,12,7,.55) 100%),
-      var(--title-bg) center/cover no-repeat #06182e;
+    background-color:#06182e;
+    background-image:linear-gradient(180deg,rgba(3,10,24,.10) 0%,rgba(3,10,24,0) 34%,rgba(2,14,8,.20) 72%,rgba(2,12,7,.48) 100%),var(--title-bg);
+    background-position:center,center 42%; background-size:cover,cover; background-repeat:no-repeat,no-repeat;
     justify-content:flex-start; gap:clamp(4px,calc(var(--appH,390px)*.014),10px);
     padding-top:calc(clamp(8px,calc(var(--appH,390px)*.03),26px) + env(safe-area-inset-top,0px));
   }
@@ -588,14 +588,20 @@
     border:1.5px solid rgba(212,175,55,.75);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 28px rgba(0,0,0,.55);}
   .shield{filter:drop-shadow(0 2px 3px rgba(0,0,0,.6)) drop-shadow(0 0 6px rgba(255,255,255,.18));}
-  .overlay:not(#ovReady){background:
-      linear-gradient(180deg,rgba(3,10,24,.55),rgba(2,14,8,.72)),
-      var(--title-bg) center/cover no-repeat #06182e;}
+  .overlay:not(#ovReady){background-color:#06182e;
+    background-image:linear-gradient(180deg,rgba(3,10,24,.55),rgba(2,14,8,.72)),var(--title-bg);
+    background-position:center,center 42%; background-size:cover,cover; background-repeat:no-repeat,no-repeat;}
   .bigbtn{background:linear-gradient(180deg,#ffe9a3,#ffd45e 55%,#e0a91e); border:1.5px solid #fff0bb;
     box-shadow:inset 0 2px 0 rgba(255,255,255,.8),inset 0 -5px 0 rgba(120,80,0,.4),0 6px 0 rgba(90,60,0,.8),0 14px 28px rgba(0,0,0,.5);}
   .ov-stats{background:linear-gradient(180deg,rgba(10,32,52,.92),rgba(5,18,34,.94));
     border:1.5px solid rgba(212,175,55,.6); box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 26px rgba(0,0,0,.5);}
 
+  /* 겹침·잘림·빈공간 수정 */
+  #stagebody{display:flex; flex-direction:column;}
+  #stagebody .sgrid{flex:1 1 auto; width:100%; grid-template-rows:clamp(32px,calc(var(--appH,390px)*.072),64px) clamp(36px,calc(var(--appH,390px)*.088),80px) repeat(4,minmax(38px,1fr));}
+  #stagebody .cgrid{flex:1 1 auto; width:100%; grid-auto-rows:minmax(34px,1fr);}
+  #microw{margin-top:8px;}
+  #ovReady .title-how{max-width:min(760px,94%);}
 </style>
 </head>
 <body>
@@ -613,7 +619,7 @@
       <p class="title-sub">🎤 VOICE SOCCER</p>
       <p class="title-logo">보이스 <span class="hl">감독</span></p>
       <p class="ov-sub">11대11 (4-4-2) · 전반 90초 + 후반 90초 · 목소리로 지휘하는 축구</p>
-      <div class="title-how"><span>👤 주어 선택 → 명령</span><span>✨ 지목 6초 버프</span><span>⏳ 콜 쿨타임 6초</span><span>🎤 "9번 패스해"</span><span>🎯 우리 선수 탭 후 상대 탭 = 대인마크</span></div>
+      <div class="title-how"><span>🎤 말로 지휘 · "9번 패스해"</span><span>👤 주어 고르고 명령</span><span>✨ 지목하면 6초 버프</span><span>🎯 선수 탭 → 상대 탭 = 대인마크</span></div>
       <div class="diffpick" role="group" aria-label="상대 난이도">
         <div class="diffhdr">상대 난이도 (상대 선수 4개 스탯 보정)</div>
         <div class="diffrow">
@@ -2369,7 +2375,7 @@ function resetKickoff(team){
     p.tackleCd=0;p.decideT=0;p.touchCd=0;p.kickLock=0;p.kickAnim=0;p.jumpCd=0;p.headCd=0;p.urgentCmd=null;
   }
   const k=onField().find(p=>p.team===team&&p.role==='FW')||onField().find(p=>p.team===team&&p.role!=='GK');
-  setupSetPiece('kickoff', team, FW/2, FH/2, {t:0.35, banner:'킥오프', taker:k});
+  setupSetPiece('kickoff', team, FW/2, FH/2, {t:0.35, banner:'', taker:k});
   G.freeze=0.9;
 }
 
@@ -3529,7 +3535,7 @@ function computeView(){
   // 실제 비율 경기장(210×136)이 화면에 보이는 배율: 세로는 FH의 1.4~2.1배(1.4*h/FH), 가로는 FW의 약 1.5배(1.5*w/FW)가 보이도록 줌아웃한다.
   // 두 조건 중 큰 배율을 써서 어떤 가로 비율에서도 화면이 경기장보다 좁아 공 추적 카메라가 움직인다.
   // 시안처럼 경기장 전체가 패널 왼쪽 영역에 들어오게 핏 + 살짝 줌(공 추적 여지)
-  vScale=Math.min(pw/(FW+2*CAM_M), h/(FH+2*CAM_M))*1.1;
+  vScale=Math.min(pw/(FW+2*CAM_M), Math.max(200,h-16)/(FH+2*CAM_M))*0.985;
   vW=w/vScale; vH=h/vScale;
   sprScale=Math.max(1, Math.round(vScale/2.7)); // 전체 경기장 뷰에서도 선수가 시안 크기로 보이게 정수 배율
 }
@@ -4075,18 +4081,25 @@ function render(){
     ctx.fillStyle='#7CFC4D';ctx.font='bold '+Math.max(10,Math.round(11*sprScale))+'px sans-serif';ctx.textAlign='center';
     ctx.fillText('IN ▲',px.x,px.y-34*sprScale);ctx.restore();}}
   // overlays: stamina bar, buff tag, name, bubbles — all offsets scale with dh so they stay above the head
+  const labelBoxes=[];
   for(const p of onField()){
     const px=fieldToPx(p.x,p.y);
     const groundY=Math.round(px.y);
     const s=sprScale;
     const dh=Math.round(32*s);
     const lift=Math.round(p.z*vScale*LIFT);
-    const topY=groundY - dh + Math.round(3*s) - lift - Math.max(1,Math.round(s)); // just above the scaled sprite head
+    let topY=groundY - dh + Math.round(3*s) - lift - Math.max(1,Math.round(s)); // just above the scaled sprite head
     const cx=Math.round(px.x);
+    // 몰릴 때 번호/체력바 겹침 완화: 가까운 라벨은 위로 단계 이동
+    for(let guard=0;guard<5;guard++){
+      const hit=labelBoxes.find(b=>Math.abs(b.x-cx)<Math.round(38*s)&&Math.abs(b.y-topY)<Math.round(11*s));
+      if(!hit) break; topY=hit.y-Math.round(11*s);
+    }
+    labelBoxes.push({x:cx,y:topY});
     const buffed=buffActive(p);
     // stamina bar above the head (pixel segments) — 22×4px at s=1 on a dark frame so it reads clearly on grass
     const bw=Math.round(24*s), barH=Math.max(2,Math.round(3.4*s)), pad=Math.max(1,Math.round(1.4*s));
-    const bx=cx-Math.floor(bw/2), by=topY-Math.round(2*s)-pad-barH;
+    const bx=clamp(cx-Math.floor(bw/2),16,Math.max(16,w-sideW-bw-16)), by=Math.max(6,topY-Math.round(2*s)-pad-barH);
     ctx.fillStyle='rgba(0,0,0,0.72)'; ctx.fillRect(bx-pad,by-pad,bw+2*pad,barH+2*pad);
     const maxW=Math.max(1,Math.round(bw*p.maxSt/100));   // ceiling still available (shrinks as fatigue accumulates)
     const stW=Math.min(maxW,Math.round(bw*p.st/100));
@@ -4104,8 +4117,10 @@ function render(){
     // 시안: 이름표 없이 머리 위 번호 + 체력바만
     ctx.font='bold '+Math.round(9*s)+'px Pretendard, sans-serif'; ctx.textAlign='right'; ctx.textBaseline='middle';
     ctx.lineWidth=Math.max(2,2.4*s); ctx.strokeStyle='rgba(0,0,0,0.65)';
-    ctx.strokeText(String(p.num), bx-pad-Math.round(2*s), by+barH/2);
-    ctx.fillStyle='#ffffff'; ctx.fillText(String(p.num), bx-pad-Math.round(2*s), by+barH/2);
+    const numRight=bx<=18; ctx.textAlign=numRight?'left':'right';
+    const numX=numRight?bx+bw+pad+Math.round(2*s):bx-pad-Math.round(2*s);
+    ctx.strokeText(String(p.num), numX, by+barH/2);
+    ctx.fillStyle='#ffffff'; ctx.fillText(String(p.num), numX, by+barH/2);
     ctx.textAlign='center';
     let subY=groundY+Math.round(11*s);
     if(p.exhausted){
@@ -4182,7 +4197,7 @@ function render(){
   }
   // 묶음16 공격 방향 표시: 경기 중 왼쪽 아래에 우리팀 공격 방향(오른쪽) 알약
   if(G.phase==='play'||G.phase==='golden'){
-    const s=sprScale, pw=Math.round(104*s), ph2=Math.round(20*s), px0=10, py0=h-ph2-10;
+    const s=sprScale, pw=Math.min(Math.round(104*s),Math.max(92,w-sideW-32)), ph2=Math.round(20*s), px0=16, py0=h-ph2-16;
     ctx.save();
     rrect(px0,py0,pw,ph2,ph2/2);
     ctx.fillStyle='rgba(6,18,11,0.78)'; ctx.fill();
