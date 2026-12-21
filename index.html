@@ -3380,6 +3380,19 @@ function buildBg(){
   const c=bgc.getContext('2d');
   c.setTransform(pu,0,0,pu,CAM_M*pu,CAM_M*pu);
   c.fillStyle='#0a2415'; c.fillRect(-CAM_M,-CAM_M,FW+2*CAM_M,FH+2*CAM_M);
+  // 관중·광고판 묶음7: 경기장 바깥 여백에 광고판 띠 + 관중 점
+  {
+    let sd=4242; const r2=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
+    const ads=['#123a6b','#6b1212','#0d4d2e','#4d3a08'];
+    for(let i=0;i<14;i++){ c.fillStyle=ads[i%4]; c.fillRect(i*(FW/14),-CAM_M+3.2,FW/14-0.6,2.6); c.fillRect(i*(FW/14),FH+CAM_M-5.8,FW/14-0.6,2.6); }
+    c.fillStyle='rgba(255,255,255,0.85)';
+    for(let i=0;i<14;i++){ c.fillRect(i*(FW/14)+2,-CAM_M+4.2,4,0.7); c.fillRect(i*(FW/14)+2,FH+CAM_M-4.8,4,0.7); }
+    const cols=['#d9c8a9','#7fb2e5','#e58a7f','#f2e3c9','#9fd9a8'];
+    for(let i=0;i<900;i++){
+      const top=r2()<0.5; const x=r2()*FW; const y=top? -CAM_M+r2()*2.8 : FH+CAM_M-2.8+r2()*2.8;
+      c.fillStyle=cols[Math.floor(r2()*cols.length)]; c.fillRect(x,y,0.55,0.55);
+    }
+  }
   // mowing stripes (alternating night-grass tones)
   const sw=FW/10;
   for(let i=0;i<10;i++){
