@@ -38,21 +38,22 @@ def wait_done(pid, timeout=600):
     return False
 
 PROMPT = ("animation frame sequence, 3 poses of the same character side by side in one horizontal row, "
-    "strict side profile view, every character facing right toward the right edge of the image, nose pointing right, walking to the right: "
-    "pose 1 with left leg stepping forward and right leg trailing back, arms swinging naturally, "
-    "pose 2 with legs together in passing position, one arm forward one arm back, "
-    "pose 3 with right leg stepping forward and left leg trailing back, "
+    "strict side profile view, every character facing right toward the right edge of the image, nose pointing right, walking to the right, "
+    "pose 1: left leg forward right leg trailing back, RIGHT arm swinging forward and LEFT arm swinging back, "
+    "pose 2: legs together passing, both arms relaxed hanging down at the sides, "
+    "pose 3: right leg forward left leg trailing back, LEFT arm swinging forward and RIGHT arm swinging back, "
+    "arms must alternate opposite to the legs, natural walking arm swing, "
     "all three faces in right profile, each pose clearly distinct, same character proportions and size, plain white background, full body")
 
 outdir = r"C:\Work\ComfyUI_windows_portable\ComfyUI\output"
-for seed in (11, 22, 33):
-    prefix = "wr_%d" % seed
+for seed in (44, 55, 66):
+    prefix = "wr2_%d" % seed
     before = set(os.listdir(outdir))
     pid = queue(build(PROMPT, "idle1_src.png", seed, 1024, 512, prefix))
     if not wait_done(pid):
         print("timeout", seed, flush=True); continue
     for f in set(os.listdir(outdir)) - before:
         if f.startswith(prefix):
-            Image.open(os.path.join(outdir, f)).save(r"C:\Work\VoiceSoccer\assets\raw_wr_%d.png" % seed)
+            Image.open(os.path.join(outdir, f)).save(r"C:\Work\VoiceSoccer\assets\raw_wr2_%d.png" % seed)
             print("saved", seed, flush=True)
 print("ALL DONE", flush=True)

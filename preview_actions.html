@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>액션 스프라이트 테스트</title>
+<style>
+body{background:#181c24;color:#dde;font-family:system-ui;margin:20px}
+h1{font-size:18px}
+.row{display:flex;align-items:flex-end;gap:26px;margin:14px 0;padding:12px;background:#222836;border-radius:8px}
+.lbl{width:130px;font-size:13px;color:#9ab}
+canvas{background:#2c3444;image-rendering:pixelated;border-radius:4px}
+.note{font-size:11px;color:#678}
+</style>
+</head>
+<body>
+<h1>VoiceSoccer 액션 스프라이트</h1>
+<div class="note">게임 크기(2x) · 확대(5x) — 같은 캐릭터 48셀 정규화, 공유 팔레트</div>
+<div id="root"></div>
+<script>
+// [파일, 프레임수, 라벨]
+const GROUPS = [
+  ['걷기 (5방향 + 좌측 플립)', [
+    ['strips96/walk_S.png', 4, 'S 정면'],
+    ['strips96/walk_SE.png', 4, 'SE'],
+    ['strips96/walk_E.png', 4, 'E 측면'],
+    ['strips96/walk_NE.png', 4, 'NE'],
+    ['strips96/walk_N.png', 4, 'N 후면'],
+  ]],
+  ['달리기 (측면 스프린트)', [
+    ['strips96/act_run.png', 4, 'run'],
+  ]],
+  ['킥', [
+    ['strips96/act_kick.png', 1, 'kick'],
+  ]],
+  ['점프/헤더', [
+    ['strips96/act_jump.png', 1, 'jump'],
+  ]],
+  ['슬라이드', [
+    ['strips96/act_slide.png', 1, 'slide 청'],
+    ['strips96/act_slide_red.png', 1, 'slide 홍'],
+  ]],
+  ['드로인', [
+    ['strips96/act_throw.png', 1, 'throw'],
+  ]],
+  ['아이들 (5방향)', [
+    ['strips96/idle_S.png', 2, 'S'],
+    ['strips96/idle_SE.png', 2, 'SE'],
+    ['strips96/idle_E.png', 2, 'E'],
+    ['strips96/idle_NE.png', 2, 'NE'],
+    ['strips96/idle_N.png', 2, 'N'],
+  ]],
+];
+const root = document.getElementById('root');
+for (const [gname, items] of GROUPS) {
+  const h = document.createElement('h1'); h.textContent = gname; h.style.marginTop = '26px';
+  root.appendChild(h);
+  const row = document.createElement('div'); row.className = 'row';
+  for (const [src, nf, label] of items) {
+    const wrap = document.createElement('div');
+    const lb = document.createElement('div'); lb.className = 'lbl'; lb.textContent = label;
+    wrap.appendChild(lb);
+    const img = new Image();
+    img.onload = () => {
+      const cw = img.width / nf, ch = img.height;
+      for (const scale of [2, 5]) {
+        const cv = document.createElement('canvas');
+        cv.width = cw * scale; cv.height = ch * scale;
+        cv.style.marginRight = '10px';
+        wrap.appendChild(cv);
+        const g = cv.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        const st = {fi: 0};
+        setInterval(() => {
+          st.fi = (st.fi + 1) % nf;
+          g.clearRect(0, 0, cv.width, cv.height);
+          g.drawImage(img, st.fi * cw, 0, cw, ch, 0, 0, cv.width, cv.height);
+        }, nf > 2 ? 160 : 320);
+      }
+    };
+    img.src = src;
+    row.appendChild(wrap);
+  }
+  root.appendChild(row);
+}
+</script>
+</body>
+</html>
