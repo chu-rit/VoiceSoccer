@@ -2344,6 +2344,18 @@ function carrierAI(p,dt){
   if(boxMate&&wideDeep&&(pShoot<0.62||ev.blockers>0||dGoal>11||Math.abs(b.y-FH/2)>38)){
     p.urgentCmd=null; doCross(p,boxMate); return;
   }
+  // 1b) wide and deep but nobody in the box: don't dribble it out — launch a long ball toward a mate anyway
+  if(wideDeep&&!boxMate){
+    let mate=null,ms=-1e9;
+    for(const m of onField()){
+      if(m.team!==p.team||m===p||m.role==='GK') continue;
+      const adv=bl?m.x:FW-m.x;
+      const d=Math.hypot(m.x-b.x,m.y-b.y);
+      const sc=adv*1.2-Math.abs(m.y-FH/2)*0.8-d*0.15+Math.min(14,nearestOppDistTo(m))*0.8;
+      if(sc>ms){ms=sc;mate=m;}
+    }
+    if(mate){ p.urgentCmd=null; doPass(p,mate,{lob:true}); say(p,'길게 간다!',1.4); return; }
+  }
   // 2) shoot when the look is genuinely on (clear lane/angle, or right in front of goal)
   if(pShoot>0.26&&pShoot>=pPass&&(pShoot>0.55||closePress||dGoal<17||ev.blockers===0)){
     p.urgentCmd=null; doShoot(p); return;
