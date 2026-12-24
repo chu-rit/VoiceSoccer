@@ -4884,31 +4884,54 @@ function buildBg(){
 }
 
 function rrect(x,y,w2,h2,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w2,y,x+w2,y+h2,r);ctx.arcTo(x+w2,y+h2,x,y+h2,r);ctx.arcTo(x,y+h2,x,y,r);ctx.arcTo(x,y,x+w2,y,r);ctx.closePath();}
-function drawMini(w){
-  const pw2=Math.max(220,w-sideW-24);
-  const mw=Math.round(pw2*0.82), mh=13, mx=Math.round((w-mw)/2), my=Math.round(topH+22); // 시안: 점수판 아래 와이드 얇은 바
+function drawMini(w,h){
+  // 치비 액자형 미니맵: 화면 왼쪽 아래 (1600x900 기준 330x214, 여백 16)
+  const ms=clamp(Math.min(w/1600,h/900),0.5,1.2);
+  const mw=Math.round(310*ms), mh=Math.round(194*ms), pad=Math.round(10*ms);
+  const mx=Math.round(16*ms)+pad, my=h-Math.round(16*ms)-pad-mh;
+  const px=x=>mx+clamp(x/FW,0,1)*mw, py=y=>my+clamp(y/FH,0,1)*mh;
   ctx.save();
-  rrect(mx-5,my-4,mw+10,mh+8,8); ctx.fillStyle='rgba(6,18,11,0.88)'; ctx.fill(); // 묶음12 미니맵
-  ctx.strokeStyle='rgba(255,212,94,0.55)'; ctx.lineWidth=1.2; ctx.stroke();
-  ctx.fillStyle='rgba(29,107,52,0.55)'; ctx.fillRect(mx,my,mw,mh);
-  ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.strokeRect(mx+0.5,my+0.5,mw-1,mh-1);
+  rrect(mx-pad+Math.round(4*ms),my-pad+Math.round(6*ms),mw+pad*2,mh+pad*2,Math.round(22*ms));
+  ctx.fillStyle='rgba(0,0,0,0.43)'; ctx.fill();
+  rrect(mx-pad,my-pad,mw+pad*2,mh+pad*2,Math.round(22*ms));
+  ctx.fillStyle='rgba(26,21,49,0.95)'; ctx.fill();
+  ctx.strokeStyle='#ffd45e'; ctx.lineWidth=Math.max(2,3*ms); ctx.stroke();
+  for(let i=0;i<10;i++){ ctx.fillStyle=i%2?'#298e4d':'#34a65c'; ctx.fillRect(mx+i*mw/10,my,mw/10+1,mh); }
+  ctx.strokeStyle='#f6f5f4'; ctx.lineWidth=Math.max(1.2,2*ms);
+  ctx.strokeRect(mx,my,mw,mh);
   ctx.beginPath(); ctx.moveTo(mx+mw/2,my); ctx.lineTo(mx+mw/2,my+mh); ctx.stroke();
-  const l=clamp((camX-vW/2)/FW,0,1), r=clamp((camX+vW/2)/FW,0,1);
-  const vt=clamp((camY-vH/2)/FH,0,1), vb=clamp((camY+vH/2)/FH,0,1);
-  ctx.fillStyle='rgba(255,212,94,0.16)'; ctx.fillRect(mx+l*mw,my+vt*mh,(r-l)*mw,Math.max(1,(vb-vt)*mh));
-  if(r-l<0.999||vb-vt<0.999){ ctx.strokeStyle='rgba(255,212,94,0.85)'; ctx.strokeRect(mx+l*mw+0.5,my+vt*mh+0.5,Math.max(1,(r-l)*mw-1),Math.max(1,(vb-vt)*mh-1)); }
+  ctx.beginPath(); ctx.arc(mx+mw/2,my+mh/2,mh*0.18,0,7); ctx.stroke();
+  for(const sd of [0,1]){
+    const bw=mw*0.14, bh=mh*0.55, bx=sd?mx+mw-bw:mx;
+    ctx.strokeRect(bx,my+(mh-bh)/2,bw,bh);
+    const gw=mw*0.05, gh=mh*0.25, gx=sd?mx+mw-gw:mx;
+    ctx.strokeRect(gx,my+(mh-gh)/2,gw,gh);
+  }
+  // 공격 방향: 우리(블루) 오른쪽, 상대(레드) 왼쪽
+  const tri=(x,dir,col)=>{ ctx.beginPath();
+    ctx.moveTo(x,my+10*ms); ctx.lineTo(x+dir*20*ms,my+18*ms); ctx.lineTo(x,my+26*ms);
+    ctx.closePath(); ctx.fillStyle=col; ctx.fill();
+    ctx.strokeStyle='#1a1531'; ctx.lineWidth=Math.max(1,1.5*ms); ctx.stroke(); };
+  tri(mx+14*ms,1,'#3f8cff'); tri(mx+mw-14*ms,-1,'#ff5a5a');
+  const dr=Math.max(3,5*ms);
   for(const p of onField()){
-    ctx.beginPath(); ctx.arc(mx+clamp(p.x/FW,0,1)*mw, my+mh/2+(clamp(p.y/FH,0,1)-0.5)*6, 2.2, 0, 7);
-    ctx.fillStyle=p.team==='B'?'#5dbcff':'#ff8080'; ctx.fill(); ctx.strokeStyle='rgba(0,0,0,0.55)'; ctx.lineWidth=0.6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(px(p.x),py(p.y),dr,0,7);
+    ctx.fillStyle=p.team==='B'?'#3f8cff':'#ff5a5a'; ctx.fill();
+    ctx.strokeStyle='#1a1531'; ctx.lineWidth=Math.max(1.2,2*ms); ctx.stroke();
   }
   const sel=targetPlayer();
   if(sel&&sel.on!==false){
-    ctx.beginPath(); ctx.arc(mx+clamp(sel.x/FW,0,1)*mw, my+mh/2+(clamp(sel.y/FH,0,1)-0.5)*6, 4.2, 0, 7);
-    ctx.strokeStyle='#ffd45e'; ctx.lineWidth=1.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(px(sel.x),py(sel.y),dr+5*ms,0,7);
+    ctx.strokeStyle='#ffd45e'; ctx.lineWidth=Math.max(2,3*ms); ctx.stroke();
   }
   const b=G.ball;
-  ctx.beginPath(); ctx.arc(mx+clamp(b.x/FW,0,1)*mw, my+mh/2+(clamp(b.y/FH,0,1)-0.5)*6, 3, 0, 7);
-  ctx.fillStyle='#ffd45e'; ctx.fill(); ctx.strokeStyle='#000'; ctx.lineWidth=0.8; ctx.stroke();
+  ctx.beginPath(); ctx.arc(px(b.x),py(b.y),11*ms,0,7);
+  ctx.strokeStyle='#ffd45e'; ctx.lineWidth=Math.max(1.2,2*ms); ctx.stroke();
+  ctx.beginPath(); ctx.arc(px(b.x),py(b.y),Math.max(3.5,6*ms),0,7);
+  ctx.fillStyle='#f6f5f4'; ctx.fill();
+  ctx.strokeStyle='#1a1531'; ctx.lineWidth=Math.max(1.2,2*ms); ctx.stroke();
+  ctx.beginPath(); ctx.arc(px(b.x),py(b.y),Math.max(1.2,2*ms),0,7);
+  ctx.fillStyle='#1a1531'; ctx.fill();
   ctx.restore();
 }
 function drawGoal(side){
@@ -5333,7 +5356,7 @@ function render(){
     ctx.closePath(); ctx.fill();
     ctx.restore();
   }
-  drawMini(w);
+  drawMini(w,h);
   ctx.setTransform(1,0,0,1,0,0);
 }
 
