@@ -4299,7 +4299,7 @@ function computeView(){
   // 실제 비율 경기장(210×136)이 화면에 보이는 배율: 세로는 FH의 1.4~2.1배(1.4*h/FH), 가로는 FW의 약 1.5배(1.5*w/FW)가 보이도록 줌아웃한다.
   // 두 조건 중 큰 배율을 써서 어떤 가로 비율에서도 화면이 경기장보다 좁아 공 추적 카메라가 움직인다.
   // 시안처럼 경기장 전체가 패널 왼쪽 영역에 들어오게 핏 + 살짝 줌(공 추적 여지)
-  vScale=Math.min(pw/(FW+2*CAM_M), Math.max(200,h-16)/(FH+2*CAM_M))*0.985;
+  vScale=Math.min(pw/(FW+2*CAM_M), Math.max(200,h-16)/(FH+2*CAM_M))*0.985*2; // 카메라 2배 줌 (추적·클램프는 vW/vH 기준이라 그대로 동작)
   vW=w/vScale; vH=h/vScale;
   sprScale=Math.max(0.6, vScale/2.7); // 경기장과 같은 연속 배율 — 어떤 화면 크기에서도 캐릭터:경기장 비율 고정
 }
