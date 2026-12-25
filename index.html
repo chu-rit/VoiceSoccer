@@ -4897,10 +4897,10 @@ function buildBg(){
 
 function rrect(x,y,w2,h2,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w2,y,x+w2,y+h2,r);ctx.arcTo(x+w2,y+h2,x,y+h2,r);ctx.arcTo(x,y+h2,x,y,r);ctx.arcTo(x,y,x+w2,y,r);ctx.closePath();}
 function drawMini(w,h){
-  // 치비 액자형 미니맵: 화면 왼쪽 아래 (1600x900 기준 330x214, 여백 16)
+  // 치비 액자형 미니맵: 화면 왼쪽 위, 상단 점수판(#topbar top:10px·높이 topH) 바로 아래 (1600x900 기준 330x214, 여백 16)
   const ms=clamp(Math.min(w/1600,h/900),0.5,1.2);
   const mw=Math.round(310*ms), mh=Math.round(194*ms), pad=Math.round(10*ms);
-  const mx=Math.round(16*ms)+pad, my=h-Math.round(16*ms)-pad-mh;
+  const mx=Math.round(16*ms)+pad, my=Math.round(10+topH+Math.max(6,8*ms))+pad;
   const px=x=>mx+clamp(x/FW,0,1)*mw, py=y=>my+clamp(y/FH,0,1)*mh;
   ctx.save();
   rrect(mx-pad+Math.round(4*ms),my-pad+Math.round(6*ms),mw+pad*2,mh+pad*2,Math.round(22*ms));
