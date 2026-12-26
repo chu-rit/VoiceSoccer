@@ -1095,7 +1095,12 @@
   .qbtn b{font-size:clamp(9px,calc(var(--appH,390px)*.023),13px); font-weight:800; color:#ffd45e;}
   .qbtn.live{border-color:#ffd45e; box-shadow:0 0 12px rgba(255,212,94,.55),inset 0 1px 0 rgba(255,255,255,.2);}
   .qbtn:active{transform:translateY(1px);}
-  #floatright{position:absolute; right:calc(8px + env(safe-area-inset-right,0px)); bottom:calc(8px + env(safe-area-inset-bottom,0px)); z-index:26; display:flex; gap:8px; align-items:flex-end;}
+  #floatright{position:absolute; right:calc(8px + env(safe-area-inset-right,0px)); top:calc(var(--topH,30px) + 14px); z-index:26; display:flex; gap:8px; align-items:center;}
+  html.rot #floatright{right:calc(8px + env(safe-area-inset-bottom,0px));}
+  html.drawer #floatright{right:calc(var(--sideW,250px) + env(safe-area-inset-right,0px));}
+  html.rot.drawer #floatright{right:calc(var(--sideW,250px) + env(safe-area-inset-bottom,0px));}
+  #qbPow{position:absolute; right:calc(8px + env(safe-area-inset-right,0px)); bottom:calc(8px + env(safe-area-inset-bottom,0px)); z-index:26; min-width:clamp(66px,calc(var(--appH,390px)*.17),100px);}
+  html.rot #qbPow{right:calc(8px + env(safe-area-inset-bottom,0px)); bottom:calc(8px + env(safe-area-inset-left,0px));}
   #btnDrawer{width:clamp(38px,calc(var(--appH,390px)*.1),54px); height:clamp(38px,calc(var(--appH,390px)*.1),54px); border-radius:12px;
     border:1.5px solid rgba(212,175,55,.6); background:rgba(10,26,17,.5); color:#fff;
     font-size:clamp(15px,calc(var(--appH,390px)*.04),22px); cursor:pointer;
@@ -1217,6 +1222,7 @@
       <button id="btnMic" type="button" aria-pressed="false" aria-label="음성 지휘 켜기/끄기" title="눌러서 음성 지휘 시작">🎤 말하기</button>
     </div>
   </div>
+  <button class="qbtn" id="qbPow" type="button">🔥<b>필살기</b></button>
   </div>
  </div>
 <script>
@@ -3669,6 +3675,14 @@ function renderCooldown(){
   el.classList.toggle('on',G.cooldown>0);
   renderLiveStates();
   if(uiStage===1) renderSubjectStatus();
+  const qp=$('qbPow');
+  if(qp){
+    const full=G.powerB>=100;
+    qp.classList.toggle('live',full);
+    const lb=qp.querySelector('b');
+    const tx=full?'필살기!':'필살기 '+Math.floor(G.powerB)+'%';
+    if(lb&&lb.textContent!==tx) lb.textContent=tx;
+  }
 }
 function runCommand(raw){
   parseAndRun(normalizeVoiceText(raw));
@@ -5485,6 +5499,12 @@ onTap($('qbShoot'),()=>toast(runCommand('전체 슛')));
 onTap($('qbPass'),()=>toast(runCommand('전체 패스')));
 onTap($('qbTackle'),tackleOrder);
 onTap($('btnDrawer'),()=>document.documentElement.classList.toggle('drawer'));
+onTap($('qbPow'),()=>{
+  if(G.powerB<100){ toast(`필살기 게이지 ${Math.floor(G.powerB)}% — 점유로 채우세요`); sfx('error'); return; }
+  if(!(G.ctrl&&G.ctrl.team==='B')){ toast('우리가 공을 잡고 있을 때만'); sfx('error'); return; }
+  G.powerB=0;
+  doShoot(G.ctrl,'special');
+});
 onTap($('btnKick'),()=>{
   tryLockLandscape(); // 사용자 제스처 안에서 네이티브 가로 잠금 재시도
   const ov=$('ovReady'); ov.classList.add('leaving'); setTimeout(()=>ov.classList.add('hidden'),360);
