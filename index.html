@@ -3276,6 +3276,8 @@ function parseAndRun(raw){
   }
   if(Array.isArray(targets)&&targets.length===0)targets=[];
   let targeted=Array.isArray(targets)&&targets.length>0;
+  // '뺏어 · 빼서 · 태클(단독 '에서')': 지목이 없거나 '전체'면 공 주변 3명 태클 지시(tackleOrder)로 바로 실행
+  if(/뺏어|빼서|태클/.test(t)&&!/뺏지\s*말고/.test(t)&&!targeted){ tackleOrder(); return; }
   const acted=[];
   const run=(fn,desc)=>{fn();acted.push(desc);};
   if(/벌려|사이드|넓/.test(t)) run(()=>{G.tactic.width=1;syncTactics();},'폭 넓게');
@@ -3295,6 +3297,7 @@ function parseAndRun(raw){
   const wantMark=/마크/.test(t);
   const wantDelay=/지연|막아|떨어|수비\s*집중/.test(t);
   const wantBox=/박스/.test(t);
+  const wantTackle=/뺏어|빼서|태클/.test(t)&&!/뺏지\s*말고/.test(t);
   // 대상 '전체' + 개별 명령(패스·슛·박스·칭찬·질책)은 우리 팀 전원에게 지시(지목 버프)로 실행
   if(!targeted && targets==='ALL' && (praise||scold||wantPass||wantShoot||wantBox)){
     targets=onFieldBlue().map(p=>p.num); targeted=true;
@@ -3315,7 +3318,7 @@ function parseAndRun(raw){
     const okNums=[];
     for(const n of targets){
       const p=blue.find(q=>q.num===n); if(!p||!p.on)continue;
-      const ok=applyTargeted(p,{praise,scold,wantPass,wantShoot,wantMark,wantDelay,wantBox,boxSet,oppTarget,t,tier,bonus});
+      const ok=applyTargeted(p,{praise,scold,wantPass,wantShoot,wantTackle,wantMark,wantDelay,wantBox,boxSet,oppTarget,t,tier,bonus});
       anyTried=true;
       if(ok){ anyApplied=true; okNums.push(n); if(wantBox) boxState=p.boxMode; }
     }
@@ -3327,6 +3330,7 @@ function parseAndRun(raw){
       let what='지시';
       if(wantPass) what='패스';
       else if(wantShoot) what='슛';
+      else if(wantTackle) what='태클';
       else if(wantBox) what=boxState?'박스 침투':'박스 침투 해제';
       else if(praise) what='칭찬';
       else if(scold) what='질책';
@@ -3366,7 +3370,7 @@ function applyTargeted(p,c){
     toast(`${p.name} 패스 지시 무시 — 한 번 더 불러주세요`);
     return false;
   }
-  setBuff(p,c.tier||1,c.praise?'칭찬':c.scold?'질책':c.wantShoot?'슈팅':c.wantPass?'패스':c.wantMark||c.wantDelay?'수비':'지시',(p.per==='유리멘탈'&&c.praise)?1.5:1);
+  setBuff(p,c.tier||1,c.praise?'칭찬':c.scold?'질책':c.wantShoot?'슈팅':c.wantPass?'패스':c.wantTackle?'태클':c.wantMark||c.wantDelay?'수비':'지시',(p.per==='유리멘탈'&&c.praise)?1.5:1);
   p.decideT=99; // 다음 물리 프레임에서 바로 판단
   if(c.wantPass||c.wantShoot) p.urgentCmd={kind:c.wantPass?'pass':'shoot',until:absT+1.5};
   p.st=clamp(p.st-8,0,p.maxSt);
@@ -3379,6 +3383,7 @@ function applyTargeted(p,c){
   else if(c.scold)line=p.per==='유리멘탈'?'죄…죄송해요…':'제대로 해보죠.';
   else if(c.wantPass)line=p.per==='독불장군'?'마.. 알았어요, 패스해요':'패스합니다!';
   else if(c.wantShoot)line='슛 갑니다!';
+  else if(c.wantTackle)line='태클 갑니다!';
   else if(c.wantMark)line='그 번호 붙습니다';
   else if(c.wantDelay)line='길만 맞으면서 갑니다';
   else if(c.wantBox)line='박스로 들어갑니다';
@@ -3916,6 +3921,7 @@ const VOICE_CMD_LEX=[
   {canon:'박스 침투', keys:['박스 침투','박스침투','박스','침투','침투해','침투해요','들어가','들어가줘','올라가','올라가줘','뛰어','뛰어봐','박스로'], fuzzy:[['침투',1],['들어가',1],['올라가',1]]},
   {canon:'수비 집중', keys:['수비 집중','수비집중','수비해','수비해요','수비해줘','막아','막아줘','막아라','내려와','내려와요','지켜','지켜라','지켜줘'], fuzzy:[['막아',1],['지켜',1],['내려와',1],['수비해',1]]},
   {canon:'전방 압박', keys:['전방 압박','전방압박','압박해','압박해요','압박','프레스','붙어','붙어라','붙어요'], fuzzy:[['압박',1],['프레스',2],['붙어',1]]},
+  {canon:'태클', keys:['뺏어','빼서','뺏어와','공 뺏어','공뺏어','태클','태클해','뺏으라','뺏어라','뺏'], fuzzy:[['뺏어',1],['빼서',1],['태클',1]]},
   {canon:'지연 수비', keys:['지연 수비','지연수비','지연','지연해','지연해요','천천히','늦춰','늦춰줘','기다려','기다려줘','기다려요'], fuzzy:[['지연',1],['천천히',2],['기다려',1],['늦춰',1]]},
   {canon:'라인 업', keys:['라인 업','라인업','라인업해','라인업해줘','라인 올리기','라인 올리','라인 올려','라인 올려요','라인 올려줘','라인 올려라','라인 업해','라인 업해줘'], fuzzy:[]},
   {canon:'라인 다운', keys:['라인 다운','라인다운','라인다운해','라인 다운해','라인 다운해줘','라인 내리기','라인 내리','라인 내려','라인 내려요','라인 내려줘','라인 내려라'], fuzzy:[]},
@@ -4043,6 +4049,32 @@ function normalizeVoiceLineTactic(t,hold){
   }
   return out.join(' ');
 }
+/* 음성인식이 "빼서"를 "에서"로 받아쓰는 오인식 보정 —
+   문장 끝의 단독 '에서'(앞에 호명·수식어만 있는 경우)와 '전체에서'·'수비수에서'처럼 주어 뒤에 붙어 끝난 '에서'만
+   '태클' 명령으로 바꾼다. '박스에서 패스'·'박스 에서' 같은 조사는 건드리지 않는다. */
+const VOICE_ESEO_FILLER=/^(?:야|빨리|지금|좀|어서|얼른|와서)$/;
+function voiceIsEseoSubjectTok(tok){
+  if(/^(?:전체|다들|모두|모두들|전원)$/.test(tok)) return true;
+  if(/^(?:수비수|수비진|수비|미드필더|미드|미들|중원|공격수|공격진|스트라이커|포워드|공격)$/.test(tok)) return true;
+  if(/^\d{1,2}번$/.test(tok)) return true;
+  for(const p of blue) if(tok===p.name) return true;
+  return false;
+}
+function voiceFixEseoCommand(t,hold){
+  if(t.indexOf('에서')<0) return t;
+  const parts=t.split(' ');
+  const lastI=parts.length-1, last=parts[lastI];
+  if(last==='에서'){
+    const prev=parts.slice(0,lastI);
+    if(prev.every(x=>VOICE_ESEO_FILLER.test(x)||voiceIsEseoSubjectTok(x))){ parts[lastI]=hold('태클'); return parts.join(' '); }
+    return t;
+  }
+  if(last.length>=3&&last.endsWith('에서')){
+    const stem=last.slice(0,-2);
+    if(voiceIsEseoSubjectTok(stem)){ parts[lastI]=stem+' '+hold('태클'); return parts.join(' '); }
+  }
+  return t;
+}
 function normalizeVoiceText(raw){
   let t=String(raw||'').trim().replace(/[.!?。！？]+$/,'').replace(/\s+/g,' ').trim();
   if(!t) return '';
@@ -4051,6 +4083,7 @@ function normalizeVoiceText(raw){
   const held=[];
   const hold=s=>{ held.push(s); return '\uE000'+(held.length-1)+'\uE001'; };
   t=normalizeVoicePlayerNames(t);                // '강태양쏴' 분리·이름 자모 스냅을 먼저
+  if(!isSub) t=voiceFixEseoCommand(t,hold);      // "빼서" 오인식 '에서'(문장 끝 단독) → '태클'
   if(!isSub) t=normalizeVoiceLineTactic(t,hold); // '라인 올려'의 '올려'가 '패스'로 오스냅되지 않게 먼저 처리
   if(!isSub) t=normalizeVoiceCommandTokens(t,hold);
   if(!isSub) t=normalizeVoicePositions(t);
@@ -4119,6 +4152,7 @@ function voiceIsTeamTactic(t){
   if(/원터치/.test(t)) return true;
   if(/(시간|볼키)/.test(t)&&/끌/.test(t)) return true;
   if(/지연|뺏지\s*말고|길만\s*막/.test(t)&&!/수비\s*집중/.test(t)) return true;
+  if(/뺏어|빼서|태클/.test(t)&&!/뺏지\s*말고/.test(t)) return true; // 태클 지시 — 주어 없이도 성립(공 주변 3명 자동)
   return false;
 }
 function voiceIsTargetAction(t){
@@ -4137,6 +4171,7 @@ function voiceIsComplete(raw, callActive){
   if(teamTac) return true;                   // 주어 없이 성립하는 팀 전술
   if(/수비\s*집중/.test(t)) return true;     // 파서가 수비수 라인으로 자동 처리
   if(callActive) return true;                // 호명 기억 + 맨 명령
+  if(/^(?:야\s*|빨리\s*|지금\s*|좀\s*|얼른\s*)?(?:슛|패스|태클)$/.test(t)) return true; // 짧은 핵심 명령(오인식 포함)은 주어·호명 없이도 interim 즉시 실행
   return false;
 }
 function voiceTouchMatches(c){
