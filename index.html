@@ -1096,6 +1096,11 @@
   .qbtn.live{border-color:#ffd45e; box-shadow:0 0 12px rgba(255,212,94,.55),inset 0 1px 0 rgba(255,255,255,.2);}
   .qbtn:active{transform:translateY(1px);}
   #floatright{position:absolute; right:calc(8px + env(safe-area-inset-right,0px)); bottom:calc(8px + env(safe-area-inset-bottom,0px)); z-index:26; display:flex; gap:8px; align-items:flex-end;}
+  #btnDrawer{width:clamp(38px,calc(var(--appH,390px)*.1),54px); height:clamp(38px,calc(var(--appH,390px)*.1),54px); border-radius:12px;
+    border:1.5px solid rgba(212,175,55,.6); background:rgba(10,26,17,.5); color:#fff;
+    font-size:clamp(15px,calc(var(--appH,390px)*.04),22px); cursor:pointer;
+    -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);}
+  html.drawer #btnDrawer{border-color:#ffd45e; box-shadow:0 0 10px rgba(255,212,94,.5);}
   #toast{position:absolute; left:50%; bottom:calc(64px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:26;
     max-width:min(86vw,560px); text-align:center; pointer-events:none;}
   #microw{padding-top:0; margin-top:0;}
@@ -1200,17 +1205,14 @@
     <div id="stagebody"></div>
   </div>
   </div>
-  <div id="toast" role="status" aria-live="polite">하단 버튼으로 바로 지휘하거나 🎤로 말하세요</div>
+  <div id="toast" role="status" aria-live="polite">📋 지휘부를 열거나 하단 버튼으로 바로 지휘</div>
   <div id="quickbar">
-    <button class="qbtn" id="qbDef" type="button">🛡<b>수비</b></button>
-    <button class="qbtn" id="qbAtk" type="button">⚔<b>공격</b></button>
-    <button class="qbtn" id="qbPraise" type="button">👍<b>칭찬</b></button>
-    <button class="qbtn" id="qbPow" type="button">🔥<b>필살기</b></button>
     <button class="qbtn" id="qbShoot" type="button">⚽<b>슛</b></button>
     <button class="qbtn" id="qbPass" type="button">🎯<b>패스</b></button>
     <button class="qbtn" id="qbTackle" type="button">💥<b>태클</b></button>
   </div>
   <div id="floatright">
+    <button id="btnDrawer" type="button" aria-label="지휘부 열기/닫기" title="지휘부 열기/닫기">📋</button>
     <div id="microw">
       <button id="btnMic" type="button" aria-pressed="false" aria-label="음성 지휘 켜기/끄기" title="눌러서 음성 지휘 시작">🎤 말하기</button>
     </div>
@@ -3667,17 +3669,6 @@ function renderCooldown(){
   el.classList.toggle('on',G.cooldown>0);
   renderLiveStates();
   if(uiStage===1) renderSubjectStatus();
-  const qd=$('qbDef'),qa=$('qbAtk');
-  if(qd) qd.classList.toggle('live',!!G.tactic.delay);
-  if(qa){ const ps=blue.filter(p=>p.on&&p.role!=='GK'); qa.classList.toggle('live',ps.length>0&&ps.every(p=>p.boxMode)); }
-  const qp=$('qbPow');
-  if(qp){
-    const full=G.powerB>=100;
-    qp.classList.toggle('live',full);
-    const lb=qp.querySelector('b');
-    const tx=full?'필살기!':'필살기 '+Math.floor(G.powerB)+'%';
-    if(lb&&lb.textContent!==tx) lb.textContent=tx;
-  }
 }
 function runCommand(raw){
   parseAndRun(normalizeVoiceText(raw));
@@ -5489,23 +5480,11 @@ onTap($('stagebody'),e=>{
 onTap($('btnBack'),backStep);
 // 마이크 무전기
 onTap($('btnMic'),startMic);
-// 퀵바: 팀 전체 공수 버프 원탭 + 슛·패스·태클 원탭 지시
-onTap($('qbDef'),()=>toast(runCommand('지연 수비')));
-onTap($('qbAtk'),()=>{ // 박스 침투는 공격수·미드만 — 전체 적용하면 수비수까지 상대 박스에 상주해 대형이 무너짐
-  const m1=runCommand('공격수 박스 침투');
-  if(m1.startsWith('✔')) G.cooldown=0; // 두 라인 연속 지시는 한 번의 콜로 취급
-  toast(runCommand('미드필더 박스 침투'));
-});
-onTap($('qbPraise'),()=>toast(runCommand('전체 잘했어')));
+// 퀵바: 슛·패스·태클 원탭 지시 + 지휘부 서랍 토글
 onTap($('qbShoot'),()=>toast(runCommand('전체 슛')));
 onTap($('qbPass'),()=>toast(runCommand('전체 패스')));
 onTap($('qbTackle'),tackleOrder);
-onTap($('qbPow'),()=>{
-  if(G.powerB<100){ toast(`필살기 게이지 ${Math.floor(G.powerB)}% — 점유로 채우세요`); sfx('error'); return; }
-  if(!(G.ctrl&&G.ctrl.team==='B')){ toast('우리가 공을 잡고 있을 때만'); sfx('error'); return; }
-  G.powerB=0;
-  doShoot(G.ctrl,'special');
-});
+onTap($('btnDrawer'),()=>document.documentElement.classList.toggle('drawer'));
 onTap($('btnKick'),()=>{
   tryLockLandscape(); // 사용자 제스처 안에서 네이티브 가로 잠금 재시도
   const ov=$('ovReady'); ov.classList.add('leaving'); setTimeout(()=>ov.classList.add('hidden'),360);
