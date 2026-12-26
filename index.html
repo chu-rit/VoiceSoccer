@@ -1083,7 +1083,8 @@
   /* ── 퀵바 + 서랍형 지휘부 (버튼 영역 최소화) ── */
   #side{transform:translateX(108%); transition:transform .22s ease;}
   html.drawer #side{transform:none;}
-  #quickbar{position:absolute; left:50%; bottom:calc(8px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:26; display:flex; gap:10px;}
+  #quickbar{position:absolute; left:calc(8px + env(safe-area-inset-left,0px)); bottom:calc(8px + env(safe-area-inset-bottom,0px)); z-index:26; display:flex; gap:10px;}
+  html.rot #quickbar{left:calc(8px + env(safe-area-inset-top,0px)); bottom:calc(8px + env(safe-area-inset-left,0px));}
   .qbtn{min-width:clamp(54px,calc(var(--appH,390px)*.14),86px); padding:7px 10px 5px; border-radius:14px; border:1.5px solid rgba(212,175,55,.6);
     background:linear-gradient(180deg,rgba(46,84,58,.5),rgba(9,28,19,.58));
     color:var(--ink); font-family:inherit; font-size:clamp(15px,calc(var(--appH,390px)*.038),24px); line-height:1.1; cursor:pointer;
@@ -1094,7 +1095,12 @@
   .qbtn b{font-size:clamp(9px,calc(var(--appH,390px)*.023),13px); font-weight:800; color:#ffd45e;}
   .qbtn.live{border-color:#ffd45e; box-shadow:0 0 12px rgba(255,212,94,.55),inset 0 1px 0 rgba(255,255,255,.2);}
   .qbtn:active{transform:translateY(1px);}
-  #floatright{position:absolute; right:calc(8px + env(safe-area-inset-right,0px)); bottom:calc(8px + env(safe-area-inset-bottom,0px)); z-index:26; display:flex; gap:8px; align-items:flex-end;}
+  #floatright{position:absolute; right:calc(8px + env(safe-area-inset-right,0px)); top:calc(var(--topH,30px) + 14px); z-index:26; display:flex; gap:8px; align-items:center;}
+  html.rot #floatright{right:calc(8px + env(safe-area-inset-bottom,0px));}
+  html.drawer #floatright{right:calc(var(--sideW,250px) + env(safe-area-inset-right,0px));}
+  html.rot.drawer #floatright{right:calc(var(--sideW,250px) + env(safe-area-inset-bottom,0px));}
+  #qbPow{position:absolute; right:calc(8px + env(safe-area-inset-right,0px)); bottom:calc(8px + env(safe-area-inset-bottom,0px)); z-index:26; min-width:clamp(66px,calc(var(--appH,390px)*.17),100px);}
+  html.rot #qbPow{right:calc(8px + env(safe-area-inset-bottom,0px)); bottom:calc(8px + env(safe-area-inset-left,0px));}
   #btnDrawer{width:clamp(38px,calc(var(--appH,390px)*.1),54px); height:clamp(38px,calc(var(--appH,390px)*.1),54px); border-radius:12px;
     border:1.5px solid rgba(212,175,55,.6); background:rgba(10,26,17,.5); color:#fff;
     font-size:clamp(15px,calc(var(--appH,390px)*.04),22px); cursor:pointer;
@@ -1206,10 +1212,9 @@
   </div>
   <div id="toast" role="status" aria-live="polite">📋 지휘부를 열거나 하단 버튼으로 바로 지휘</div>
   <div id="quickbar">
-    <button class="qbtn" id="qbDef" type="button">🛡<b>수비</b></button>
-    <button class="qbtn" id="qbAtk" type="button">⚔<b>공격</b></button>
-    <button class="qbtn" id="qbPraise" type="button">👍<b>칭찬</b></button>
-    <button class="qbtn" id="qbPow" type="button">🔥<b>필살기</b></button>
+    <button class="qbtn" id="qbShoot" type="button">⚽<b>슛</b></button>
+    <button class="qbtn" id="qbPass" type="button">🎯<b>패스</b></button>
+    <button class="qbtn" id="qbTackle" type="button">💥<b>태클</b></button>
   </div>
   <div id="floatright">
     <button id="btnDrawer" type="button" aria-label="지휘부 열기/닫기" title="지휘부 열기/닫기">📋</button>
@@ -1217,6 +1222,7 @@
       <button id="btnMic" type="button" aria-pressed="false" aria-label="음성 지휘 켜기/끄기" title="눌러서 음성 지휘 시작">🎤 말하기</button>
     </div>
   </div>
+  <button class="qbtn" id="qbPow" type="button">🔥<b>필살기</b></button>
   </div>
  </div>
 <script>
@@ -1305,7 +1311,8 @@ const G={
   ball:{x:FW/2,y:FH/2,z:0,vx:0,vy:0,vz:0,spin:0,lastTouch:null,shot:false,shooter:null,passTo:null,gkMissed:null,barCd:0,stillT:0},
   tactic:{line:0,press:0,width:0,onetouch:false,timekill:false,delay:false},
   cooldown:0, // coach buff cooldown
-  powerB:0, powerR:0, // 필살기 게이지 0~100 — 점유 중에만 참 (15초 점유 = 풀게이지)
+  redCmdCd:4.5, redCmd:'', // 적 팀 감독 AI 명령 타이머(초) — 킥오프 4~5초 뒤 첫 명령, 이후 8~11초 간격
+  powerB:0, powerR:0, // 필살기 게이지 0~100 — 점유 중에만 참 (블루·레드 모두 5초 점유 = 풀게이지)
   stats:{shotsB:0,shotsR:0,posB:0,posR:0},
   freeze:0, banner:'', bannerT:0,
   marks:{}, // blue player num -> red player num (man-mark)
@@ -1761,8 +1768,8 @@ function doShoot(p,style){
   if(special){
     const spd=spdBase*1.9; // 필살기 파워슛 — 골키퍼 선방율은 공 속도에 반비례해 자연히 급감
     b.vx=(gx-b.x)/dd*spd; b.vy=(ty-b.y)/dd*spd; b.vz=rnd(0.8,1.6);
-    banner('🔥 필살기 파워슛!');
-    say(p,pick(['필살기다!!','받아라!!','폭발한다!!']));
+    if(p.team==='R'){ banner('🔥 상대 팀 필살기!',1.4); toast('🔥 상대 팀 필살기!'); say(p,'필살기!',2.4); }
+    else { banner('🔥 필살기 파워슛!'); say(p,pick(['필살기다!!','받아라!!','폭발한다!!'])); }
   } else if(style==='chip'){
     const vz=12.5, T=2*vz/G_BALL;
     const vh=clamp(dd/T,16,50);
@@ -1773,7 +1780,7 @@ function doShoot(p,style){
   }
   b.shot=true; b.shooter=p; b.passTo=null; b.gkMissed=null; b.lastTouch=p; b.barCd=0; b.stillT=0; b.shotStyle=style;
   p.kickLock=0.45; p.touchCd=0.3; p.kickAnim=0.16;
-  say(p, style==='chip'?pick(['칩슛!','살짝 띄운다!']):pick(['슛!','때린다!','가라!']));
+  if(!(special&&p.team==='R')) say(p, style==='chip'?pick(['칩슛!','살짝 띄운다!']):pick(['슛!','때린다!','가라!'])); // 레드 필살기 말풍선 '필살기!'는 유지
 }
 // wide and deep: pick the best runner around the box and deliver a cutback or a far-post cross
 function bestBoxTarget(p){
@@ -2416,9 +2423,9 @@ function tackleAttempt(p,c){
 /* ── 슬라이딩 태클: 스탠딩 태클이 닿지 않는 먼 거리(8~14)에서 70% 확률로 돌진 시도.
    성공하면 공을 강하게 걷어내지만, 빗맞거나 피해지면 잠시 쓰러져 전력 이탈.
    공격수는 30% 확률로 점프+공 띄우기로 피한다 ── */
-function slideAttempt(p,c){
+function slideAttempt(p,c,anyRole){
   const b=G.ball;
-  if(p.role!=='DF') return;                   // 수비수만
+  if(p.role!=='DF'&&!anyRole) return;         // 수비수만 (anyRole: 감독의 퀵바 태클 지시를 받은 선수)
   if(p.slideT>0||p.downT>0||p.slideCd>0||p.tackleCd>0||p.kickLock>0||b.z>1.2) return;
   const d=Math.hypot(c.x-p.x,c.y-p.y);
   if(d<8||d>14) return;                      // 충분히 멀 때만 — 가까우면 스탠딩 태클 영역
@@ -2679,19 +2686,21 @@ function defensePlanFor(team){
   if(!G._defPlan[team]) G._defPlan[team]=computeDefensePlan(team);
   return G._defPlan[team];
 }
+/* ── 퀵바 [태클] 지시: 공 주변 3명(버프 kind '태클')이 상대 캐리어에게 곧장 달려들어 스탠딩·슬라이딩 태클 시도 ── */
+function tackleHuntAI(p,dt){
+  const c=G.ctrl; if(!c||c.team===p.team){ defendAI(p,dt); return; } // 양 팀 공용 — 상대 캐리어에게 달려든다
+  const tx=clamp(c.x+c.vx*0.14,2,FW-2), ty=clamp(c.y+c.vy*0.14,2,FH-2);
+  moveTo(p,tx,ty,dt,1,wantsSprint(p,true),'chase');
+  tackleAttempt(p,c);
+  slideAttempt(p,c,true);
+  if(p.tackleCd<=0&&p.slideT<=0&&p.downT<=0&&Math.hypot(p.x-c.x,p.y-c.y)<KICK_R+1.5&&p.bubbleT<=0) say(p,pick(['뺏는다!','여기다!','태클!']),0.9);
+}
 function defendAI(p,dt){
   const b=G.ball, ctrl=G.ctrl, bl=p.team==='B';
   const atkDir=bl?1:-1;
   const ownX=bl?0:FW;
   // 지연 수비: 전역 지연 전술(감독 명령) 또는 지연 지시 버프를 받은 선수
   const delayTactic=bl&&(G.tactic.delay||(p.buffUntil>absT&&p.buffKind==='수비'));
-  // 감독의 뺏기 지시: 마크·지연·대형 무시하고 공(캐리어)을 향해 전력 돌진, 닿는 즉시 태클
-  if(p.stealUntil>absT){
-    const stealTgt=(ctrl&&ctrl.team!==p.team)?{x:ctrl.x+ctrl.vx*0.22,y:ctrl.y+ctrl.vy*0.22}:{x:b.x+b.vx*0.26,y:b.y+b.vy*0.26};
-    moveTo(p,clamp(stealTgt.x,2,FW-2),clamp(stealTgt.y,2,FH-2),dt,1.06,wantsSprint(p,true),'press');
-    if(ctrl&&ctrl.team!==p.team){ tackleAttempt(p,ctrl); slideAttempt(p,ctrl); }
-    return;
-  }
   if(p.markId!=null){
     const m=markTargetOf(p);
     if(m){
@@ -3028,8 +3037,13 @@ function update(dt){
       sfx('confirm');
     }
   }
-  if(G.ctrl) { const key=G.ctrl.team==='B'?'powerB':'powerR'; G[key]=Math.min(100,G[key]+dt*100/15); } // 필살기 게이지: 점유 중에만 충전
+  if(G.ctrl) { if(G.ctrl.team==='B') G.powerB=Math.min(100,G.powerB+dt*100/5); else G.powerR=Math.min(100,G.powerR+dt*100/5); } // 필살기 게이지: 점유 중에만 충전 — 블루·레드 모두 5초 점유 = 100%
   if(prevCtrl&&prevCtrl!==G.ctrl) prevCtrl.urgentCmd=null; // 소유가 바뀌면 이전 점유자의 대기 명령 정리
+  // ---- 적 팀 감독 AI: 4~5초 뒤 첫 명령, 이후 8~11초마다 상황에 맞는 지휘(슛/패스/태클) + 버프
+  if(!G.setPiece&&!G.gkHold){
+    if(G.redCmdCd>0) G.redCmdCd-=dt;
+    if(G.redCmdCd<=0) G.redCmdCd=redCoachCommand();
+  }
 
   // ---- outfield AI: only sets desired velocities (dvx,dvy)
   for(const p of onField()){
@@ -3045,6 +3059,7 @@ function update(dt){
     if(G.gkHold){ const tp=targetPos(p); moveTo(p,tp.x,tp.y,dt,0.8); continue; }
     if(G.ctrl===p){ carrierAI(p,dt); }
     else if(G.ctrl&&G.ctrl.team===p.team){ supportAI(p,dt); }
+    else if(p.role!=='GK'&&p.buffUntil>absT&&p.buffKind==='태클'&&G.ctrl&&G.ctrl.team!==p.team){ tackleHuntAI(p,dt); } // 태클 지시를 받은 선수는 양 팀 모두 상대 캐리어에게 달려든다
     else { defendAI(p,dt); }
   }
   for(const p of onField()){
@@ -3100,6 +3115,7 @@ function update(dt){
 
 function resetKickoff(team){
   G.gkHold=null; G.setPiece=null; G.goalNet=null; G.ctrl=null;
+  G.redCmdCd=4+Math.random()*1; // 적 감독 첫 명령은 킥오프 후 4~5초
   const b=G.ball;
   b.x=FW/2;b.y=FH/2;b.z=0;b.vx=0;b.vy=0;b.vz=0;b.spin=0;b.shot=false;b.shooter=null;b.passTo=null;b.lastTouch=null;b.gkMissed=null;b.barCd=0;b.stillT=0;
   for(const p of onField()){
@@ -3295,6 +3311,8 @@ function parseAndRun(raw){
   }
   if(Array.isArray(targets)&&targets.length===0)targets=[];
   let targeted=Array.isArray(targets)&&targets.length>0;
+  // '뺏어 · 빼서 · 태클(단독 '에서')': 지목이 없거나 '전체'면 공 주변 3명 태클 지시(tackleOrder)로 바로 실행
+  if(/뺏어|빼서|태클/.test(t)&&!/뺏지\s*말고/.test(t)&&!targeted){ tackleOrder(); return; }
   const acted=[];
   const run=(fn,desc)=>{fn();acted.push(desc);};
   if(/벌려|사이드|넓/.test(t)) run(()=>{G.tactic.width=1;syncTactics();},'폭 넓게');
@@ -3312,7 +3330,6 @@ function parseAndRun(raw){
   const wantPass=/패스|찔러|돌려/.test(t);
   const wantShoot=/슛|때려|슈팅/.test(t);
   const wantDribble=/드리블|돌파/.test(t);
-  const wantSteal=/뺏어|뺏기|빼앗|태클/.test(t);
   const wantMark=/마크/.test(t);
   const wantDelay=/지연|막아|떨어|수비\s*집중/.test(t);
   const wantBox=/박스/.test(t);
@@ -3320,12 +3337,7 @@ function parseAndRun(raw){
   if(!targeted&&(wantPass||wantShoot||wantDribble)&&G.ctrl&&G.ctrl.team==='B'&&G.ctrl.on){
     targets=[G.ctrl.num]; targeted=true;
   }
-  // 주어 생략 뺏기: 공에 가장 가까운 우리 필드 선수가 자동으로 주어가 된다 (우리가 공을 가지면 성립 안 함)
-  if(!targeted&&wantSteal&&!(G.ctrl&&G.ctrl.team==='B')){
-    const b=G.ball;
-    const near=onFieldBlue().filter(q=>q.role!=='GK').sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(c.x-b.x,c.y-b.y))[0];
-    if(near){ targets=[near.num]; targeted=true; }
-  }
+  const wantTackle=/뺏어|뺏기|빼서|빼앗|태클/.test(t)&&!/뺏지\s*말고/.test(t);
   // 대상 '전체' + 개별 명령(패스·슛·박스·칭찬·질책)은 우리 팀 전원에게 지시(지목 버프)로 실행
   if(!targeted && targets==='ALL' && (praise||scold||wantPass||wantShoot||wantBox)){
     targets=onFieldBlue().map(p=>p.num); targeted=true;
@@ -3341,7 +3353,7 @@ function parseAndRun(raw){
     const okNums=[];
     for(const n of targets){
       const p=blue.find(q=>q.num===n); if(!p||!p.on)continue;
-      const ok=applyTargeted(p,{praise,scold,wantPass,wantShoot,wantDribble,wantSteal,wantMark,wantDelay,wantBox,boxSet,oppTarget,t,tier,bonus});
+      const ok=applyTargeted(p,{praise,scold,wantPass,wantShoot,wantDribble,wantTackle,wantMark,wantDelay,wantBox,boxSet,oppTarget,t,tier,bonus});
       anyTried=true;
       if(ok){ anyApplied=true; okNums.push(n); if(wantBox) boxState=p.boxMode; }
     }
@@ -3353,7 +3365,7 @@ function parseAndRun(raw){
       if(wantPass) what='패스';
       else if(wantShoot) what='슛';
       else if(wantDribble) what='드리블';
-      else if(wantSteal) what='뺏기';
+      else if(wantTackle) what='태클';
       else if(wantBox) what=boxState?'박스 침투':'박스 침투 해제';
       else if(praise) what='칭찬';
       else if(scold) what='질책';
@@ -3363,8 +3375,7 @@ function parseAndRun(raw){
       sfx(praise?'praise':scold?'scold':'confirm');
     }
   }else if(acted.length===0){
-    if(wantSteal&&G.ctrl&&G.ctrl.team==='B') toast('우리 팀이 공을 가지고 있어요 — 뺏을 상대가 없어요');
-    else if((wantPass||wantShoot||wantDribble)&&!(G.ctrl&&G.ctrl.team==='B'&&G.ctrl.on)){
+    if((wantPass||wantShoot||wantDribble)&&!(G.ctrl&&G.ctrl.team==='B'&&G.ctrl.on)){
       const kind=wantPass?'pass':wantShoot?'shoot':'dribble';
       pendingVoice={kind,until:absT+3};
       toast('⏳ 공 잡으면 '+(kind==='pass'?'패스':kind==='shoot'?'슛':'드리블')+' 바로 실행 (3초 대기)');
@@ -3400,10 +3411,9 @@ function applyTargeted(p,c){
     toast(`${p.name} 패스 지시 무시 — 한 번 더 불러주세요`);
     return false;
   }
-  setBuff(p,c.tier||1,c.praise?'칭찬':c.scold?'질책':c.wantShoot?'슈팅':c.wantPass?'패스':c.wantMark||c.wantDelay?'수비':'지시',(p.per==='유리멘탈'&&c.praise)?1.5:1);
+  setBuff(p,c.tier||1,c.praise?'칭찬':c.scold?'질책':c.wantShoot?'슈팅':c.wantPass?'패스':c.wantTackle?'태클':c.wantMark||c.wantDelay?'수비':'지시',(p.per==='유리멘탈'&&c.praise)?1.5:1);
   p.decideT=99; // 다음 물리 프레임에서 바로 판단
   if(c.wantPass||c.wantShoot||c.wantDribble) p.urgentCmd={kind:c.wantPass?'pass':c.wantShoot?'shoot':'dribble',until:absT+(c.wantDribble?2.8:1.5)};
-  if(c.wantSteal) p.stealUntil=absT+3;
   p.st=clamp(p.st-8,0,p.maxSt);
   if(c.praise)p.mental=clamp(p.mental+12,0,100);
   if(c.scold)p.mental=clamp(p.mental-(p.per==='유리멘탈'?22:12),10,100);
@@ -3415,7 +3425,7 @@ function applyTargeted(p,c){
   else if(c.wantPass)line=p.per==='독불장군'?'마.. 알았어요, 패스해요':'패스합니다!';
   else if(c.wantShoot)line='슛 갑니다!';
   else if(c.wantDribble)line='치고 올라갑니다!';
-  else if(c.wantSteal)line='뺏으러 갑니다!';
+  else if(c.wantTackle)line='태클 갑니다!';
   else if(c.wantMark)line='그 번호 붙습니다';
   else if(c.wantDelay)line='길만 맞으면서 갑니다';
   else if(c.wantBox)line='박스로 들어갑니다';
@@ -3719,9 +3729,6 @@ function renderCooldown(){
   el.classList.toggle('on',G.cooldown>0);
   renderLiveStates();
   if(uiStage===1) renderSubjectStatus();
-  const qd=$('qbDef'),qa=$('qbAtk');
-  if(qd) qd.classList.toggle('live',!!G.tactic.delay);
-  if(qa){ const ps=blue.filter(p=>p.on&&p.role!=='GK'); qa.classList.toggle('live',ps.length>0&&ps.every(p=>p.boxMode)); }
   const qp=$('qbPow');
   if(qp){
     const full=G.powerB>=100;
@@ -3738,6 +3745,65 @@ function runCommand(raw){
   uiStage=1; uiList=null; touch.team=null; touch.num=null; touch.grp=null;
   refreshTouchUI();
   return $('toast').textContent;
+}
+/* 퀵바 [태클]: 공에서 가장 가까운 우리 필드 선수 3명(GK 제외)에게 +5 노랑 버프(6초)를 주고
+   바로 공 캐리어에게 달려들어 태클·슬라이딩 태클을 시도하게 한다 */
+function tackleOrder(){
+  if(G.cooldown>0){ toast(`감독 콜 쿨타임 ${Math.ceil(G.cooldown)}초`); sfx('error'); return; }
+  const b=G.ball;
+  const d2=p=>Math.hypot(p.x-b.x,p.y-b.y);
+  const trio=onFieldBlue().filter(p=>p.role!=='GK').sort((a,c)=>d2(a)-d2(c)).slice(0,3);
+  if(!trio.length){ toast('태클할 우리 필드 선수가 없어요'); sfx('error'); return; }
+  for(const p of trio){
+    setBuff(p,2,'태클',1);       // 2~4명 +5 노랑 오로라, 6초
+    p.decideT=99; p.urgentCmd=null;
+    say(p,pick(['태클!','뺏는다!','달려든다!']),2.0);
+  }
+  G.cooldown=6;
+  toast(`✔ 공 주변 ${trio.length}명 태클 유도 + 버프(+5)`);
+  sfx('confirm');
+}
+/* ── 적 팀(레드) 감독 AI: 상황을 읽어 Blue와 같은 버프 티어로 명령을 내린다 ──
+   · 레드 점유 + 슛 각도 좋음 → 슛: 레드 필드 전원 +2(초록), buffKind '슈팅', 캐리어 즉시 슛
+   · 레드 점유 그 외           → 패스: 레드 필드 전원 +2(초록), buffKind '패스', 캐리어 즉시 패스
+   · 블루 점유                → 태클: 공에 가까운 레드 필드 3명 +5(노랑, 6초), buffKind '태클' → tackleHuntAI가 달려들어 태클
+   · 루즈볼                   → 가끔 가벼운 압박(+2 초록) 또는 점유가 잡힐 때까지 짧게 넘김
+   반환값: 다음 명령까지의 간격(초) */
+function redCoachCommand(){
+  const c=G.ctrl, b=G.ball;
+  const out=onField().filter(p=>p.team==='R'&&p.role!=='GK');
+  if(!out.length) return 3;
+  if(!c){
+    if(Math.random()<0.35){
+      for(const p of out) setBuff(p,3,'지시',1);
+      G.redCmd='압박';
+      toast('📣 적 감독: 압박!');
+      return 3+Math.random()*2;
+    }
+    return 1.2+Math.random()*0.8; // 점유가 정해질 때까지 넘김
+  }
+  if(c.team==='R'){
+    const ev=shotEval(c);
+    const nearGoal=ev.dGoal<38&&ev.quality>0.10;
+    const kind=nearGoal?'슈팅':'패스';
+    for(const p of out){ setBuff(p,3,kind,1); p.decideT=99; p.urgentCmd={kind:nearGoal?'shoot':'pass',until:absT+1.5}; }
+    c.decideT=99;
+    say(c,nearGoal?'슛!':'패스!',2.0);
+    G.redCmd=nearGoal?'슛':'패스';
+    toast(nearGoal?'📣 적 감독: 슛!':'📣 적 감독: 패스!');
+    return 8+Math.random()*3;
+  }
+  // 블루 점유 → 태클: 공에 가장 가까운 레드 필드 3명에게 +5 노랑 버프(6초)
+  const d2=p=>Math.hypot(p.x-b.x,p.y-b.y);
+  const trio=out.slice().sort((a,c2)=>d2(a)-d2(c2)).slice(0,3);
+  for(const p of trio){
+    setBuff(p,2,'태클',1);
+    p.decideT=99; p.urgentCmd=null;
+    say(p,'태클!',2.0);
+  }
+  G.redCmd='태클';
+  toast('📣 적 감독: 뺏어!');
+  return 8+Math.random()*3;
 }
 function pressCommandButton(cmd,kind){
   let raw;
@@ -3899,6 +3965,7 @@ const VOICE_CMD_LEX=[
   {canon:'박스 침투', keys:['박스 침투','박스침투','박스','침투','침투해','침투해요','들어가','들어가줘','올라가','올라가줘','뛰어','뛰어봐','박스로'], fuzzy:[['침투',1],['들어가',1],['올라가',1]]},
   {canon:'수비 집중', keys:['수비 집중','수비집중','수비해','수비해요','수비해줘','막아','막아줘','막아라','내려와','내려와요','지켜','지켜라','지켜줘'], fuzzy:[['막아',1],['지켜',1],['내려와',1],['수비해',1]]},
   {canon:'전방 압박', keys:['전방 압박','전방압박','압박해','압박해요','압박','프레스','붙어','붙어라','붙어요'], fuzzy:[['압박',1],['프레스',2],['붙어',1]]},
+  {canon:'태클', keys:['뺏어','빼서','뺏어와','공 뺏어','공뺏어','태클','태클해','뺏으라','뺏어라','뺏'], fuzzy:[['뺏어',1],['빼서',1],['태클',1]]},
   {canon:'지연 수비', keys:['지연 수비','지연수비','지연','지연해','지연해요','천천히','늦춰','늦춰줘','기다려','기다려줘','기다려요'], fuzzy:[['지연',1],['천천히',2],['기다려',1],['늦춰',1]]},
   {canon:'라인 업', keys:['라인 업','라인업','라인업해','라인업해줘','라인 올리기','라인 올리','라인 올려','라인 올려요','라인 올려줘','라인 올려라','라인 업해','라인 업해줘'], fuzzy:[]},
   {canon:'라인 다운', keys:['라인 다운','라인다운','라인다운해','라인 다운해','라인 다운해줘','라인 내리기','라인 내리','라인 내려','라인 내려요','라인 내려줘','라인 내려라'], fuzzy:[]},
@@ -4026,6 +4093,32 @@ function normalizeVoiceLineTactic(t,hold){
   }
   return out.join(' ');
 }
+/* 음성인식이 "빼서"를 "에서"로 받아쓰는 오인식 보정 —
+   문장 끝의 단독 '에서'(앞에 호명·수식어만 있는 경우)와 '전체에서'·'수비수에서'처럼 주어 뒤에 붙어 끝난 '에서'만
+   '태클' 명령으로 바꾼다. '박스에서 패스'·'박스 에서' 같은 조사는 건드리지 않는다. */
+const VOICE_ESEO_FILLER=/^(?:야|빨리|지금|좀|어서|얼른|와서)$/;
+function voiceIsEseoSubjectTok(tok){
+  if(/^(?:전체|다들|모두|모두들|전원)$/.test(tok)) return true;
+  if(/^(?:수비수|수비진|수비|미드필더|미드|미들|중원|공격수|공격진|스트라이커|포워드|공격)$/.test(tok)) return true;
+  if(/^\d{1,2}번$/.test(tok)) return true;
+  for(const p of blue) if(tok===p.name) return true;
+  return false;
+}
+function voiceFixEseoCommand(t,hold){
+  if(t.indexOf('에서')<0) return t;
+  const parts=t.split(' ');
+  const lastI=parts.length-1, last=parts[lastI];
+  if(last==='에서'){
+    const prev=parts.slice(0,lastI);
+    if(prev.every(x=>VOICE_ESEO_FILLER.test(x)||voiceIsEseoSubjectTok(x))){ parts[lastI]=hold('태클'); return parts.join(' '); }
+    return t;
+  }
+  if(last.length>=3&&last.endsWith('에서')){
+    const stem=last.slice(0,-2);
+    if(voiceIsEseoSubjectTok(stem)){ parts[lastI]=stem+' '+hold('태클'); return parts.join(' '); }
+  }
+  return t;
+}
 function normalizeVoiceText(raw){
   let t=String(raw||'').trim().replace(/[.!?。！？]+$/,'').replace(/\s+/g,' ').trim();
   if(!t) return '';
@@ -4034,6 +4127,7 @@ function normalizeVoiceText(raw){
   const held=[];
   const hold=s=>{ held.push(s); return '\uE000'+(held.length-1)+'\uE001'; };
   t=normalizeVoicePlayerNames(t);                // '강태양쏴' 분리·이름 자모 스냅을 먼저
+  if(!isSub) t=voiceFixEseoCommand(t,hold);      // "빼서" 오인식 '에서'(문장 끝 단독) → '태클'
   if(!isSub) t=normalizeVoiceLineTactic(t,hold); // '라인 올려'의 '올려'가 '패스'로 오스냅되지 않게 먼저 처리
   if(!isSub) t=normalizeVoiceCommandTokens(t,hold);
   if(!isSub) t=normalizeVoicePositions(t);
@@ -4102,6 +4196,7 @@ function voiceIsTeamTactic(t){
   if(/원터치/.test(t)) return true;
   if(/(시간|볼키)/.test(t)&&/끌/.test(t)) return true;
   if(/지연|뺏지\s*말고|길만\s*막/.test(t)&&!/수비\s*집중/.test(t)) return true;
+  if(/뺏어|빼서|태클/.test(t)&&!/뺏지\s*말고/.test(t)) return true; // 태클 지시 — 주어 없이도 성립(공 주변 3명 자동)
   return false;
 }
 function voiceIsTargetAction(t){
@@ -4123,6 +4218,7 @@ function voiceIsComplete(raw, callActive){
   if(/뺏어|빼앗|태클/.test(t)) return true;   // 뺏기는 공에 가장 가까운 우리 선수가 자동 주어
   if(/수비\s*집중/.test(t)) return true;     // 파서가 수비수 라인으로 자동 처리
   if(callActive) return true;                // 호명 기억 + 맨 명령
+  if(/^(?:야\s*|빨리\s*|지금\s*|좀\s*|얼른\s*)?(?:슛|패스|태클)$/.test(t)) return true; // 짧은 핵심 명령(오인식 포함)은 주어·호명 없이도 interim 즉시 실행
   return false;
 }
 function voiceTouchMatches(c){
@@ -5404,7 +5500,7 @@ function render(){
   if(G.banner){
     // 골 배너 묶음5 + 묶음13: 종류별 색·등장 팝·퇴장 페이드·작은 화면 크기 보정
     const isGoal=G.banner.indexOf('GOAL')>=0;
-    const isFoul=G.banner.indexOf('파울')>=0;
+    const isFoul=G.banner.indexOf('파울')>=0||G.banner.indexOf('상대 팀 필살기')>=0;
     const isPost=G.banner.indexOf('골대')>=0||G.banner.indexOf('크로스바')>=0;
     const isCorner=G.banner.indexOf('코너킥')>=0, isKick=G.banner.indexOf('킥인')>=0||G.banner.indexOf('골킥')>=0||G.banner.indexOf('킥오프')>=0;
     const bfs=Math.round(Math.min(isGoal?54:30, w*(isGoal?0.11:0.075)));
@@ -5424,26 +5520,6 @@ function render(){
     ctx.fillText(G.banner,bcx,h*0.42);
     ctx.restore();
   }
-  // 묶음16 공격 방향 표시: 경기 중 왼쪽 아래에 우리팀 공격 방향(오른쪽) 알약
-  if(G.phase==='play'||G.phase==='golden'){
-    const s=sprScale, pw=Math.min(Math.round(96*s),Math.max(88,w-sideW-32)), ph2=Math.round(18*s);
-    // 하단 현수막(터치라인 아래 광고판·관중)을 가리지 않게 터치라인 안쪽 잔디 위에 둔다
-    const px0=Math.max(10,Math.round(fieldToPx(0,0).x)+10);
-    const py0=Math.min(h-ph2-10,Math.round(fieldToPx(0,FH).y)-ph2-Math.round(7*s));
-    ctx.save();
-    rrect(px0,py0,pw,ph2,ph2/2);
-    ctx.fillStyle='rgba(6,18,11,0.68)'; ctx.fill();
-    ctx.strokeStyle='rgba(95,188,255,0.65)'; ctx.lineWidth=1.2; ctx.stroke();
-    ctx.fillStyle='#a9d8ff'; ctx.font='bold '+Math.round(10.5*s)+'px NeoDunggeunmo, Pretendard, sans-serif';
-    ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText('우리 공격',px0+pw/2-Math.round(11*s),py0+ph2/2+0.5);
-    const chx=px0+pw-Math.round(17*s)+Math.sin(absT*5)*1.6*s, chy=py0+ph2/2;
-    ctx.fillStyle='#5dbcff';
-    ctx.beginPath();
-    ctx.moveTo(chx,chy-Math.round(4.5*s)); ctx.lineTo(chx+Math.round(7*s),chy); ctx.lineTo(chx,chy+Math.round(4.5*s));
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
-  }
   drawMini(w,h);
   ctx.setTransform(1,0,0,1,0,0);
 }
@@ -5452,7 +5528,7 @@ function render(){
 function toast(msg){
   const el=$('toast'); el.textContent=msg;
   el.dataset.kind=/^🎙/.test(msg)?'voice':/^✔|교체 완료|우리팀 골/.test(msg)?'ok'
-    :/쿨타임|못 찾|없어요|미지원|실패|권한|오류|먼저 고르|넣어주세요|역효과|무시/.test(msg)?'warn'
+    :/쿨타임|못 찾|없어요|미지원|실패|권한|오류|먼저 고르|넣어주세요|역효과|무시|적 감독|상대 팀 필살기/.test(msg)?'warn'
     :msg.indexOf('🎙')===0?'voice':'';
   if(msg.indexOf('🎙')!==0){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
 }
@@ -5560,14 +5636,10 @@ onTap($('stagebody'),e=>{
 onTap($('btnBack'),backStep);
 // 마이크 무전기
 onTap($('btnMic'),startMic);
-// 퀵바: 팀 전체 공수 버프 원탭 + 지휘부 서랍 토글
-onTap($('qbDef'),()=>toast(runCommand('지연 수비')));
-onTap($('qbAtk'),()=>{ // 박스 침투는 공격수·미드만 — 전체 적용하면 수비수까지 상대 박스에 상주해 대형이 무너짐
-  const m1=runCommand('공격수 박스 침투');
-  if(m1.startsWith('✔')) G.cooldown=0; // 두 라인 연속 지시는 한 번의 콜로 취급
-  toast(runCommand('미드필더 박스 침투'));
-});
-onTap($('qbPraise'),()=>toast(runCommand('전체 잘했어')));
+// 퀵바: 슛·패스·태클 원탭 지시 + 지휘부 서랍 토글
+onTap($('qbShoot'),()=>toast(runCommand('전체 슛')));
+onTap($('qbPass'),()=>toast(runCommand('전체 패스')));
+onTap($('qbTackle'),tackleOrder);
 onTap($('btnDrawer'),()=>document.documentElement.classList.toggle('drawer'));
 onTap($('qbPow'),()=>{
   if(G.powerB<100){ toast(`필살기 게이지 ${Math.floor(G.powerB)}% — 점유로 채우세요`); sfx('error'); return; }
