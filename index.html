@@ -1083,7 +1083,8 @@
   /* ── 퀵바 + 서랍형 지휘부 (버튼 영역 최소화) ── */
   #side{transform:translateX(108%); transition:transform .22s ease;}
   html.drawer #side{transform:none;}
-  #quickbar{position:absolute; left:50%; bottom:calc(8px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:26; display:flex; gap:10px;}
+  #quickbar{position:absolute; left:calc(8px + env(safe-area-inset-left,0px)); bottom:calc(8px + env(safe-area-inset-bottom,0px)); z-index:26; display:flex; gap:10px;}
+  html.rot #quickbar{left:calc(8px + env(safe-area-inset-top,0px)); bottom:calc(8px + env(safe-area-inset-left,0px));}
   .qbtn{min-width:clamp(54px,calc(var(--appH,390px)*.14),86px); padding:7px 10px 5px; border-radius:14px; border:1.5px solid rgba(212,175,55,.6);
     background:linear-gradient(180deg,rgba(46,84,58,.5),rgba(9,28,19,.58));
     color:var(--ink); font-family:inherit; font-size:clamp(15px,calc(var(--appH,390px)*.038),24px); line-height:1.1; cursor:pointer;
@@ -1095,11 +1096,6 @@
   .qbtn.live{border-color:#ffd45e; box-shadow:0 0 12px rgba(255,212,94,.55),inset 0 1px 0 rgba(255,255,255,.2);}
   .qbtn:active{transform:translateY(1px);}
   #floatright{position:absolute; right:calc(8px + env(safe-area-inset-right,0px)); bottom:calc(8px + env(safe-area-inset-bottom,0px)); z-index:26; display:flex; gap:8px; align-items:flex-end;}
-  #btnDrawer{width:clamp(38px,calc(var(--appH,390px)*.1),54px); height:clamp(38px,calc(var(--appH,390px)*.1),54px); border-radius:12px;
-    border:1.5px solid rgba(212,175,55,.6); background:rgba(10,26,17,.5); color:#fff;
-    font-size:clamp(15px,calc(var(--appH,390px)*.04),22px); cursor:pointer;
-    -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);}
-  html.drawer #btnDrawer{border-color:#ffd45e; box-shadow:0 0 10px rgba(255,212,94,.5);}
   #toast{position:absolute; left:50%; bottom:calc(64px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:26;
     max-width:min(86vw,560px); text-align:center; pointer-events:none;}
   #microw{padding-top:0; margin-top:0;}
@@ -1204,15 +1200,17 @@
     <div id="stagebody"></div>
   </div>
   </div>
-  <div id="toast" role="status" aria-live="polite">📋 지휘부를 열거나 하단 버튼으로 바로 지휘</div>
+  <div id="toast" role="status" aria-live="polite">하단 버튼으로 바로 지휘하거나 🎤로 말하세요</div>
   <div id="quickbar">
     <button class="qbtn" id="qbDef" type="button">🛡<b>수비</b></button>
     <button class="qbtn" id="qbAtk" type="button">⚔<b>공격</b></button>
     <button class="qbtn" id="qbPraise" type="button">👍<b>칭찬</b></button>
     <button class="qbtn" id="qbPow" type="button">🔥<b>필살기</b></button>
+    <button class="qbtn" id="qbShoot" type="button">⚽<b>슛</b></button>
+    <button class="qbtn" id="qbPass" type="button">🎯<b>패스</b></button>
+    <button class="qbtn" id="qbTackle" type="button">💥<b>태클</b></button>
   </div>
   <div id="floatright">
-    <button id="btnDrawer" type="button" aria-label="지휘부 열기/닫기" title="지휘부 열기/닫기">📋</button>
     <div id="microw">
       <button id="btnMic" type="button" aria-pressed="false" aria-label="음성 지휘 켜기/끄기" title="눌러서 음성 지휘 시작">🎤 말하기</button>
     </div>
@@ -2393,9 +2391,9 @@ function tackleAttempt(p,c){
 /* ── 슬라이딩 태클: 스탠딩 태클이 닿지 않는 먼 거리(8~14)에서 70% 확률로 돌진 시도.
    성공하면 공을 강하게 걷어내지만, 빗맞거나 피해지면 잠시 쓰러져 전력 이탈.
    공격수는 30% 확률로 점프+공 띄우기로 피한다 ── */
-function slideAttempt(p,c){
+function slideAttempt(p,c,anyRole){
   const b=G.ball;
-  if(p.role!=='DF') return;                   // 수비수만
+  if(p.role!=='DF'&&!anyRole) return;         // 수비수만 (anyRole: 감독의 퀵바 태클 지시를 받은 선수)
   if(p.slideT>0||p.downT>0||p.slideCd>0||p.tackleCd>0||p.kickLock>0||b.z>1.2) return;
   const d=Math.hypot(c.x-p.x,c.y-p.y);
   if(d<8||d>14) return;                      // 충분히 멀 때만 — 가까우면 스탠딩 태클 영역
@@ -2654,6 +2652,15 @@ function defensePlanFor(team){
   if(!G._defPlan||G._defPlan.t!==absT) G._defPlan={t:absT};
   if(!G._defPlan[team]) G._defPlan[team]=computeDefensePlan(team);
   return G._defPlan[team];
+}
+/* ── 퀵바 [태클] 지시: 공 주변 3명(버프 kind '태클')이 상대 캐리어에게 곧장 달려들어 스탠딩·슬라이딩 태클 시도 ── */
+function tackleHuntAI(p,dt){
+  const c=G.ctrl; if(!c||c.team==='B'){ defendAI(p,dt); return; }
+  const tx=clamp(c.x+c.vx*0.14,2,FW-2), ty=clamp(c.y+c.vy*0.14,2,FH-2);
+  moveTo(p,tx,ty,dt,1,wantsSprint(p,true),'chase');
+  tackleAttempt(p,c);
+  slideAttempt(p,c,true);
+  if(p.tackleCd<=0&&p.slideT<=0&&p.downT<=0&&Math.hypot(p.x-c.x,p.y-c.y)<KICK_R+1.5&&p.bubbleT<=0) say(p,pick(['뺏는다!','여기다!','태클!']),0.9);
 }
 function defendAI(p,dt){
   const b=G.ball, ctrl=G.ctrl, bl=p.team==='B';
@@ -3004,6 +3011,7 @@ function update(dt){
     if(G.gkHold){ const tp=targetPos(p); moveTo(p,tp.x,tp.y,dt,0.8); continue; }
     if(G.ctrl===p){ carrierAI(p,dt); }
     else if(G.ctrl&&G.ctrl.team===p.team){ supportAI(p,dt); }
+    else if(p.team==='B'&&p.role!=='GK'&&p.buffUntil>absT&&p.buffKind==='태클'&&G.ctrl&&G.ctrl.team!=='B'){ tackleHuntAI(p,dt); }
     else { defendAI(p,dt); }
   }
   for(const p of onField()){
@@ -3678,6 +3686,23 @@ function runCommand(raw){
   uiStage=1; uiList=null; touch.team=null; touch.num=null; touch.grp=null;
   refreshTouchUI();
   return $('toast').textContent;
+}
+/* 퀵바 [태클]: 공에서 가장 가까운 우리 필드 선수 3명(GK 제외)에게 +5 노랑 버프(6초)를 주고
+   바로 공 캐리어에게 달려들어 태클·슬라이딩 태클을 시도하게 한다 */
+function tackleOrder(){
+  if(G.cooldown>0){ toast(`감독 콜 쿨타임 ${Math.ceil(G.cooldown)}초`); sfx('error'); return; }
+  const b=G.ball;
+  const d2=p=>Math.hypot(p.x-b.x,p.y-b.y);
+  const trio=onFieldBlue().filter(p=>p.role!=='GK').sort((a,c)=>d2(a)-d2(c)).slice(0,3);
+  if(!trio.length){ toast('태클할 우리 필드 선수가 없어요'); sfx('error'); return; }
+  for(const p of trio){
+    setBuff(p,2,'태클',1);       // 2~4명 +5 노랑 오로라, 6초
+    p.decideT=99; p.urgentCmd=null;
+    say(p,pick(['태클!','뺏는다!','달려든다!']),2.0);
+  }
+  G.cooldown=6;
+  toast(`✔ 공 주변 ${trio.length}명 태클 유도 + 버프(+5)`);
+  sfx('confirm');
 }
 function pressCommandButton(cmd,kind){
   let raw;
@@ -5464,7 +5489,7 @@ onTap($('stagebody'),e=>{
 onTap($('btnBack'),backStep);
 // 마이크 무전기
 onTap($('btnMic'),startMic);
-// 퀵바: 팀 전체 공수 버프 원탭 + 지휘부 서랍 토글
+// 퀵바: 팀 전체 공수 버프 원탭 + 슛·패스·태클 원탭 지시
 onTap($('qbDef'),()=>toast(runCommand('지연 수비')));
 onTap($('qbAtk'),()=>{ // 박스 침투는 공격수·미드만 — 전체 적용하면 수비수까지 상대 박스에 상주해 대형이 무너짐
   const m1=runCommand('공격수 박스 침투');
@@ -5472,7 +5497,9 @@ onTap($('qbAtk'),()=>{ // 박스 침투는 공격수·미드만 — 전체 적�
   toast(runCommand('미드필더 박스 침투'));
 });
 onTap($('qbPraise'),()=>toast(runCommand('전체 잘했어')));
-onTap($('btnDrawer'),()=>document.documentElement.classList.toggle('drawer'));
+onTap($('qbShoot'),()=>toast(runCommand('전체 슛')));
+onTap($('qbPass'),()=>toast(runCommand('전체 패스')));
+onTap($('qbTackle'),tackleOrder);
 onTap($('qbPow'),()=>{
   if(G.powerB<100){ toast(`필살기 게이지 ${Math.floor(G.powerB)}% — 점유로 채우세요`); sfx('error'); return; }
   if(!(G.ctrl&&G.ctrl.team==='B')){ toast('우리가 공을 잡고 있을 때만'); sfx('error'); return; }
