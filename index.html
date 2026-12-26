@@ -1311,7 +1311,7 @@ const G={
   ball:{x:FW/2,y:FH/2,z:0,vx:0,vy:0,vz:0,spin:0,lastTouch:null,shot:false,shooter:null,passTo:null,gkMissed:null,barCd:0,stillT:0},
   tactic:{line:0,press:0,width:0,onetouch:false,timekill:false,delay:false},
   cooldown:0, // coach buff cooldown
-  powerB:0, powerR:0, // 필살기 게이지 0~100 — 점유 중에만 참 (15초 점유 = 풀게이지)
+  powerB:0, powerR:0, // 필살기 게이지 0~100 — 점유 중에만 참 (블루 5초 점유 = 풀게이지, 레드 15초)
   stats:{shotsB:0,shotsR:0,posB:0,posR:0},
   freeze:0, banner:'', bannerT:0,
   marks:{}, // blue player num -> red player num (man-mark)
@@ -3002,7 +3002,7 @@ function update(dt){
 
   const prevCtrl=G.ctrl;
   G.ctrl=computeCarrier();
-  if(G.ctrl) { const key=G.ctrl.team==='B'?'powerB':'powerR'; G[key]=Math.min(100,G[key]+dt*100/15); } // 필살기 게이지: 점유 중에만 충전
+  if(G.ctrl) { if(G.ctrl.team==='B') G.powerB=Math.min(100,G.powerB+dt*100/5); else G.powerR=Math.min(100,G.powerR+dt*100/15); } // 필살기 게이지: 점유 중에만 충전 (블루 3배 속도: 15초→5초)
   if(prevCtrl&&prevCtrl!==G.ctrl) prevCtrl.urgentCmd=null; // 소유가 바뀌면 이전 점유자의 대기 명령 정리
 
   // ---- outfield AI: only sets desired velocities (dvx,dvy)
