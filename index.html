@@ -1311,7 +1311,8 @@ const G={
   ball:{x:FW/2,y:FH/2,z:0,vx:0,vy:0,vz:0,spin:0,lastTouch:null,shot:false,shooter:null,passTo:null,gkMissed:null,barCd:0,stillT:0},
   tactic:{line:0,press:0,width:0,onetouch:false,timekill:false,delay:false},
   cooldown:0, // coach buff cooldown
-  powerB:0, powerR:0, // 필살기 게이지 0~100 — 점유 중에만 참 (블루 5초 점유 = 풀게이지, 레드 15초)
+  redCmdCd:4.5, redCmd:'', // 적 팀 감독 AI 명령 타이머(초) — 킥오프 4~5초 뒤 첫 명령, 이후 8~11초 간격
+  powerB:0, powerR:0, // 필살기 게이지 0~100 — 점유 중에만 참 (블루·레드 모두 5초 점유 = 풀게이지)
   stats:{shotsB:0,shotsR:0,posB:0,posR:0},
   freeze:0, banner:'', bannerT:0,
   marks:{}, // blue player num -> red player num (man-mark)
@@ -1768,8 +1769,8 @@ function doShoot(p,style){
   if(special){
     const spd=spdBase*1.9; // 필살기 파워슛 — 골키퍼 선방율은 공 속도에 반비례해 자연히 급감
     b.vx=(gx-b.x)/dd*spd; b.vy=(ty-b.y)/dd*spd; b.vz=rnd(0.8,1.6);
-    banner('🔥 필살기 파워슛!');
-    say(p,pick(['필살기다!!','받아라!!','폭발한다!!']));
+    if(p.team==='R'){ banner('🔥 상대 팀 필살기!',1.4); toast('🔥 상대 팀 필살기!'); say(p,'필살기!',2.4); }
+    else { banner('🔥 필살기 파워슛!'); say(p,pick(['필살기다!!','받아라!!','폭발한다!!'])); }
   } else if(style==='chip'){
     const vz=12.5, T=2*vz/G_BALL;
     const vh=clamp(dd/T,16,50);
@@ -1780,7 +1781,7 @@ function doShoot(p,style){
   }
   b.shot=true; b.shooter=p; b.passTo=null; b.gkMissed=null; b.lastTouch=p; b.barCd=0; b.stillT=0; b.shotStyle=style;
   p.kickLock=0.45; p.touchCd=0.3; p.kickAnim=0.16;
-  say(p, style==='chip'?pick(['칩슛!','살짝 띄운다!']):pick(['슛!','때린다!','가라!']));
+  if(!(special&&p.team==='R')) say(p, style==='chip'?pick(['칩슛!','살짝 띄운다!']):pick(['슛!','때린다!','가라!'])); // 레드 필살기 말풍선 '필살기!'는 유지
 }
 // wide and deep: pick the best runner around the box and deliver a cutback or a far-post cross
 function bestBoxTarget(p){
@@ -2663,7 +2664,7 @@ function defensePlanFor(team){
 }
 /* ── 퀵바 [태클] 지시: 공 주변 3명(버프 kind '태클')이 상대 캐리어에게 곧장 달려들어 스탠딩·슬라이딩 태클 시도 ── */
 function tackleHuntAI(p,dt){
-  const c=G.ctrl; if(!c||c.team==='B'){ defendAI(p,dt); return; }
+  const c=G.ctrl; if(!c||c.team===p.team){ defendAI(p,dt); return; } // 양 팀 공용 — 상대 캐리어에게 달려든다
   const tx=clamp(c.x+c.vx*0.14,2,FW-2), ty=clamp(c.y+c.vy*0.14,2,FH-2);
   moveTo(p,tx,ty,dt,1,wantsSprint(p,true),'chase');
   tackleAttempt(p,c);
@@ -3002,8 +3003,13 @@ function update(dt){
 
   const prevCtrl=G.ctrl;
   G.ctrl=computeCarrier();
-  if(G.ctrl) { if(G.ctrl.team==='B') G.powerB=Math.min(100,G.powerB+dt*100/5); else G.powerR=Math.min(100,G.powerR+dt*100/15); } // 필살기 게이지: 점유 중에만 충전 (블루 3배 속도: 15초→5초)
+  if(G.ctrl) { if(G.ctrl.team==='B') G.powerB=Math.min(100,G.powerB+dt*100/5); else G.powerR=Math.min(100,G.powerR+dt*100/5); } // 필살기 게이지: 점유 중에만 충전 — 블루·레드 모두 5초 점유 = 100%
   if(prevCtrl&&prevCtrl!==G.ctrl) prevCtrl.urgentCmd=null; // 소유가 바뀌면 이전 점유자의 대기 명령 정리
+  // ---- 적 팀 감독 AI: 4~5초 뒤 첫 명령, 이후 8~11초마다 상황에 맞는 지휘(슛/패스/태클) + 버프
+  if(!G.setPiece&&!G.gkHold){
+    if(G.redCmdCd>0) G.redCmdCd-=dt;
+    if(G.redCmdCd<=0) G.redCmdCd=redCoachCommand();
+  }
 
   // ---- outfield AI: only sets desired velocities (dvx,dvy)
   for(const p of onField()){
@@ -3019,7 +3025,7 @@ function update(dt){
     if(G.gkHold){ const tp=targetPos(p); moveTo(p,tp.x,tp.y,dt,0.8); continue; }
     if(G.ctrl===p){ carrierAI(p,dt); }
     else if(G.ctrl&&G.ctrl.team===p.team){ supportAI(p,dt); }
-    else if(p.team==='B'&&p.role!=='GK'&&p.buffUntil>absT&&p.buffKind==='태클'&&G.ctrl&&G.ctrl.team!=='B'){ tackleHuntAI(p,dt); }
+    else if(p.role!=='GK'&&p.buffUntil>absT&&p.buffKind==='태클'&&G.ctrl&&G.ctrl.team!==p.team){ tackleHuntAI(p,dt); } // 태클 지시를 받은 선수는 양 팀 모두 상대 캐리어에게 달려든다
     else { defendAI(p,dt); }
   }
   for(const p of onField()){
@@ -3075,6 +3081,7 @@ function update(dt){
 
 function resetKickoff(team){
   G.gkHold=null; G.setPiece=null; G.goalNet=null; G.ctrl=null;
+  G.redCmdCd=4+Math.random()*1; // 적 감독 첫 명령은 킥오프 후 4~5초
   const b=G.ball;
   b.x=FW/2;b.y=FH/2;b.z=0;b.vx=0;b.vy=0;b.vz=0;b.spin=0;b.shot=false;b.shooter=null;b.passTo=null;b.lastTouch=null;b.gkMissed=null;b.barCd=0;b.stillT=0;
   for(const p of onField()){
@@ -3708,6 +3715,48 @@ function tackleOrder(){
   G.cooldown=6;
   toast(`✔ 공 주변 ${trio.length}명 태클 유도 + 버프(+5)`);
   sfx('confirm');
+}
+/* ── 적 팀(레드) 감독 AI: 상황을 읽어 Blue와 같은 버프 티어로 명령을 내린다 ──
+   · 레드 점유 + 슛 각도 좋음 → 슛: 레드 필드 전원 +2(초록), buffKind '슈팅', 캐리어 즉시 슛
+   · 레드 점유 그 외           → 패스: 레드 필드 전원 +2(초록), buffKind '패스', 캐리어 즉시 패스
+   · 블루 점유                → 태클: 공에 가까운 레드 필드 3명 +5(노랑, 6초), buffKind '태클' → tackleHuntAI가 달려들어 태클
+   · 루즈볼                   → 가끔 가벼운 압박(+2 초록) 또는 점유가 잡힐 때까지 짧게 넘김
+   반환값: 다음 명령까지의 간격(초) */
+function redCoachCommand(){
+  const c=G.ctrl, b=G.ball;
+  const out=onField().filter(p=>p.team==='R'&&p.role!=='GK');
+  if(!out.length) return 3;
+  if(!c){
+    if(Math.random()<0.35){
+      for(const p of out) setBuff(p,3,'지시',1);
+      G.redCmd='압박';
+      toast('📣 적 감독: 압박!');
+      return 3+Math.random()*2;
+    }
+    return 1.2+Math.random()*0.8; // 점유가 정해질 때까지 넘김
+  }
+  if(c.team==='R'){
+    const ev=shotEval(c);
+    const nearGoal=ev.dGoal<38&&ev.quality>0.10;
+    const kind=nearGoal?'슈팅':'패스';
+    for(const p of out){ setBuff(p,3,kind,1); p.decideT=99; p.urgentCmd={kind:nearGoal?'shoot':'pass',until:absT+1.5}; }
+    c.decideT=99;
+    say(c,nearGoal?'슛!':'패스!',2.0);
+    G.redCmd=nearGoal?'슛':'패스';
+    toast(nearGoal?'📣 적 감독: 슛!':'📣 적 감독: 패스!');
+    return 8+Math.random()*3;
+  }
+  // 블루 점유 → 태클: 공에 가장 가까운 레드 필드 3명에게 +5 노랑 버프(6초)
+  const d2=p=>Math.hypot(p.x-b.x,p.y-b.y);
+  const trio=out.slice().sort((a,c2)=>d2(a)-d2(c2)).slice(0,3);
+  for(const p of trio){
+    setBuff(p,2,'태클',1);
+    p.decideT=99; p.urgentCmd=null;
+    say(p,'태클!',2.0);
+  }
+  G.redCmd='태클';
+  toast('📣 적 감독: 뺏어!');
+  return 8+Math.random()*3;
 }
 function pressCommandButton(cmd,kind){
   let raw;
@@ -5358,7 +5407,7 @@ function render(){
   if(G.banner){
     // 골 배너 묶음5 + 묶음13: 종류별 색·등장 팝·퇴장 페이드·작은 화면 크기 보정
     const isGoal=G.banner.indexOf('GOAL')>=0;
-    const isFoul=G.banner.indexOf('파울')>=0;
+    const isFoul=G.banner.indexOf('파울')>=0||G.banner.indexOf('상대 팀 필살기')>=0;
     const isPost=G.banner.indexOf('골대')>=0||G.banner.indexOf('크로스바')>=0;
     const isCorner=G.banner.indexOf('코너킥')>=0, isKick=G.banner.indexOf('킥인')>=0||G.banner.indexOf('골킥')>=0||G.banner.indexOf('킥오프')>=0;
     const bfs=Math.round(Math.min(isGoal?54:30, w*(isGoal?0.11:0.075)));
@@ -5386,7 +5435,7 @@ function render(){
 function toast(msg){
   const el=$('toast'); el.textContent=msg;
   el.dataset.kind=/^🎙/.test(msg)?'voice':/^✔|교체 완료|우리팀 골/.test(msg)?'ok'
-    :/쿨타임|못 찾|없어요|미지원|실패|권한|오류|먼저 고르|넣어주세요|역효과|무시/.test(msg)?'warn'
+    :/쿨타임|못 찾|없어요|미지원|실패|권한|오류|먼저 고르|넣어주세요|역효과|무시|적 감독|상대 팀 필살기/.test(msg)?'warn'
     :msg.indexOf('🎙')===0?'voice':'';
   if(msg.indexOf('🎙')!==0){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
 }
