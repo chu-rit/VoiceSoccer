@@ -1460,8 +1460,7 @@ const MAXST_DECAY_T=0.11, MAXST_DECAY_SPRINT=0.10, MAXST_DECAY_WALK=0.025; // ma
 // does this player want to sprint? coach-targeted buff = always pushing, unless out of gas
 function wantsSprint(p,base){
   if(p.exhausted) return false;
-  if(base) return true;
-  return p.team==='B'&&p.buffUntil>absT;
+  return !!base; // 버프는 능력치만 올리고 스프린트는 상황 판단에만 맡긴다 — 상시 버프 상태에서 포지션 정렬까지 전력질주해 스테미나가 마르는 부작용 방지
 }
 function exertMax(p,amt){ // body duels (tackles, headers, jumps) chip away at the ceiling
   p.maxSt=clamp(p.maxSt-amt,MAXST_FLOOR,100);
@@ -2247,15 +2246,36 @@ function carrierAI(p,dt){
       const l=Math.hypot(dirx,diry)||1; dirx/=l; diry/=l;
     }
   }
+  // 감독의 드리블 지시: 골 방향 부채꼴(±60°)을 훑어 가장 비어있는 레인을 골라 전력 돌파 + 순간 속도 1.4배
+  const dribbleCmd=!!(p.urgentCmd&&p.urgentCmd.kind==='dribble'&&p.urgentCmd.until>absT);
+  if(dribbleCmd){
+    const ga=Math.atan2(FH/2-p.y,gx-p.x);
+    let bestS=-1e9,bestA=ga;
+    for(const off of [-1.05,-0.7,-0.45,-0.2,0,0.2,0.45,0.7,1.05]){
+      const a=ga+off, dx=Math.cos(a), dy=Math.sin(a);
+      let lane=99;
+      for(const q of onField()){
+        if(q.team===p.team||q===p) continue;
+        const rx=q.x-p.x, ry=q.y-p.y, fwd=rx*dx+ry*dy;
+        if(fwd<0||fwd>24) continue;
+        const lat=Math.abs(rx*(-dy)+ry*dx)+fwd*0.22; // 측면 이격이 클수록 빈 레인, 전방 근접은 감점
+        if(lat<lane) lane=lat;
+      }
+      let sc=lane-Math.abs(off)*6.5;                 // 골 정면에 가까울수록 가산
+      if(p.y+dy*18<4||p.y+dy*18>FH-4) sc-=8;         // 터치라인 밖으로 나가는 방향은 회피
+      if(sc>bestS){ bestS=sc; bestA=a; }
+    }
+    dirx=Math.cos(bestA); diry=Math.sin(bestA);
+  }
   const no=opp; const oppD=Math.hypot(no.x-p.x,no.y-p.y);
   const bdx=b.x-p.x, bdy=b.y-p.y; const bd=Math.hypot(bdx,bdy)||1;
   const ahead=bdx*dirx+bdy*diry;
   // movement mode: walk the ball to save legs when there is time and space; sprint only when it matters
-  const sprint=dribbleSprint(p,oppD);
+  const sprint=dribbleSprint(p,oppD)||dribbleCmd;
   p.sprint=sprint; p.sprintCtx=sprint?'dribble':'walk';
   let eff=1.03;
   if(hold){ eff=0.95; }
-  const sp=speedOf(p)*eff*(sprint?1:WALK_MUL);
+  const sp=speedOf(p)*eff*(sprint?1:WALK_MUL)*(dribbleCmd?2:1);
   if(bd<1.3||ahead>0.3){
     // ball at the feet or ahead: dribble toward the goal (impulses on the ball)
     steer(p, dirx*sp*(bd>5?1.12:1), diry*sp*(bd>5?1.12:1));
@@ -2285,6 +2305,8 @@ function carrierAI(p,dt){
       if(evU.dGoal<58&&evU.quality>0.05){ p.urgentCmd=null; p.decideT=0; doShoot(p); return; }
     }
   }
+  // 감독의 드리블 지시: 유효 시간 동안 패스·슛·크로스를 억제하고 계속 볼을 운반한다
+  if(p.urgentCmd&&p.urgentCmd.kind==='dribble'&&p.urgentCmd.until>absT) return;
   // tired legs: a gassed carrier looks to release the ball sooner and less often goes it alone
   const stLow=p.exhausted?1:clamp((40-p.st)/28,0,1); // 0 at st>=40 → 1 at st<=12
   const gap=((bl&&G.tactic.onetouch)?0.28:0.42)*(1-0.45*stLow);
@@ -2386,7 +2408,8 @@ function tackleAttempt(p,c){
     p.tackleCd=0.5; p.kickAnim=0.14;
     p.vx+=(b.x-p.x)*1.1; p.vy+=(b.y-p.y)*1.1; // lunge in
     exertMax(p,0.25); // duel effort accumulates fatigue
-    const chance=clamp((effStat(p,'def')*acc(p,1)-effStat(c,'spd')*0.25)/100,0.08,0.85); // 성격 보정 없음 — 투지형은 협동 압박·파울 성향 같은 플레이 스타일로만
+    let chance=clamp((effStat(p,'def')*acc(p,1)-effStat(c,'spd')*0.25)/100,0.08,0.85); // 성격 보정 없음 — 투지형은 협동 압박·파울 성향 같은 플레이 스타일로만
+    if(c.urgentCmd&&c.urgentCmd.until>absT) chance*=0.35; // 지시 집중: 음성 명령 실행 중엔 몸사려 공을 지킴 — 명령의 체감 효과
     if(Math.random()<chance){
       const dx=c.x-p.x, dy=c.y-p.y; const dl=Math.hypot(dx,dy)||1;
       b.vx=dx/dl*rnd(15,25)+rnd(-4,4); b.vy=dy/dl*rnd(15,25)+rnd(-6,6); b.vz=rnd(1.5,3.2);
@@ -2415,8 +2438,9 @@ function slideAttempt(p,c,anyRole){
   exertMax(p,0.6);
   say(p,pick(['들어간다!','뺏는다!!','슬라이딩!']));
   sfx('tackle');
-  // 공격수 회피 판정 30%: 점프 + 공 띄우기
-  if(Math.random()<0.3){
+  // 공격수 회피 판정 30%: 점프 + 공 띄우기 (지시 집중 중엔 70%로 상승)
+  const dodgeP=(c.urgentCmd&&c.urgentCmd.until>absT)?0.7:0.3;
+  if(Math.random()<dodgeP){
     c.vz=JUMP_V*0.55; if(c.z<=0)c.z=0.01;
     b.vz=Math.max(b.vz,3.4); b.lastTouch=c;
     say(c,pick(['점프!','피한다!','호호!']));
@@ -3003,6 +3027,16 @@ function update(dt){
 
   const prevCtrl=G.ctrl;
   G.ctrl=computeCarrier();
+  // 예약된 음성 지시 발동: 우리 팀이 공을 가지게 된 순간 캐리어에게 즉시 실행
+  if(pendingVoice){
+    if(absT>pendingVoice.until){ pendingVoice=null; toast('공을 못 잡아 지시 취소됨'); }
+    else if(G.ctrl&&G.ctrl.team==='B'&&G.ctrl.on){
+      const c=pendingVoice; pendingVoice=null;
+      applyTargeted(G.ctrl,{wantPass:c.kind==='pass',wantShoot:c.kind==='shoot',wantDribble:c.kind==='dribble',tier:1,bonus:BUFF_TIER[1].bonus});
+      toast('✔ '+G.ctrl.num+'번 '+(c.kind==='pass'?'패스':c.kind==='shoot'?'슛':'드리블')+' — 공 잡자마자 실행');
+      sfx('confirm');
+    }
+  }
   if(G.ctrl) { if(G.ctrl.team==='B') G.powerB=Math.min(100,G.powerB+dt*100/5); else G.powerR=Math.min(100,G.powerR+dt*100/5); } // 필살기 게이지: 점유 중에만 충전 — 블루·레드 모두 5초 점유 = 100%
   if(prevCtrl&&prevCtrl!==G.ctrl) prevCtrl.urgentCmd=null; // 소유가 바뀌면 이전 점유자의 대기 명령 정리
   // ---- 적 팀 감독 AI: 4~5초 뒤 첫 명령, 이후 8~11초마다 상황에 맞는 지휘(슛/패스/태클) + 버프
@@ -3221,6 +3255,7 @@ function changeRole(p,role){
   toast(`🔀 포지션 변경: ${p.num}번 ${p.name} ${POS_ROLE_NAME[from]} → ${POS_ROLE_NAME[role]}`);
   sfx('sub');
 }
+let pendingVoice=null;   // 공 없을 때 걸어둔 패스·슛·드리블 예약 {kind,until} — 우리 팀이 공 잡는 순간 발동
 function parseAndRun(raw){
   let t=raw.trim(); if(!t)return;
   t=t.replace(/[.!?]+$/,'');
@@ -3294,20 +3329,20 @@ function parseAndRun(raw){
   const scold=/제대로|뭐하|혼나|정신|집중|왜그래|어이|질책/.test(t.replace(/수비\s*집중/g,' '));
   const wantPass=/패스|찔러|돌려/.test(t);
   const wantShoot=/슛|때려|슈팅/.test(t);
+  const wantDribble=/드리블|돌파/.test(t);
   const wantMark=/마크/.test(t);
   const wantDelay=/지연|막아|떨어|수비\s*집중/.test(t);
   const wantBox=/박스/.test(t);
-  const wantTackle=/뺏어|빼서|태클/.test(t)&&!/뺏지\s*말고/.test(t);
+  // 주어 생략 패스·슛·드리블: 우리 팀이 공을 가지고 있으면 볼 캐리어가 자동으로 주어가 된다
+  if(!targeted&&(wantPass||wantShoot||wantDribble)&&G.ctrl&&G.ctrl.team==='B'&&G.ctrl.on){
+    targets=[G.ctrl.num]; targeted=true;
+  }
+  const wantTackle=/뺏어|뺏기|빼서|빼앗|태클/.test(t)&&!/뺏지\s*말고/.test(t);
   // 대상 '전체' + 개별 명령(패스·슛·박스·칭찬·질책)은 우리 팀 전원에게 지시(지목 버프)로 실행
   if(!targeted && targets==='ALL' && (praise||scold||wantPass||wantShoot||wantBox)){
     targets=onFieldBlue().map(p=>p.num); targeted=true;
   }
   if(targeted){
-    if(G.cooldown>0){
-      toast(`감독 콜 쿨타임 ${Math.ceil(G.cooldown)}초`);
-      sfx('error');
-      return;
-    }
     // 대상 수 기준 차등 버프: 1명 +10(빨강) / 2~4명 +5(노랑) / 5명 이상(+전체) +2(초록)
     const liveTgts=Array.isArray(targets)?targets.filter(n=>{const q=blue.find(x=>x.num===n); return q&&q.on;}):[];
     const tier=buffTierCount(liveTgts.length||1);
@@ -3318,18 +3353,18 @@ function parseAndRun(raw){
     const okNums=[];
     for(const n of targets){
       const p=blue.find(q=>q.num===n); if(!p||!p.on)continue;
-      const ok=applyTargeted(p,{praise,scold,wantPass,wantShoot,wantTackle,wantMark,wantDelay,wantBox,boxSet,oppTarget,t,tier,bonus});
+      const ok=applyTargeted(p,{praise,scold,wantPass,wantShoot,wantDribble,wantTackle,wantMark,wantDelay,wantBox,boxSet,oppTarget,t,tier,bonus});
       anyTried=true;
       if(ok){ anyApplied=true; okNums.push(n); if(wantBox) boxState=p.boxMode; }
     }
-    if(anyTried){ G.cooldown=6; }
-    else toast('벤치 선수예요 — 벤치 칩이나 "이름 들어가고 이름 나가"로 교체하세요');
+    if(!anyTried) toast('벤치 선수예요 — 벤치 칩이나 "이름 들어가고 이름 나가"로 교체하세요');
     if(anyApplied&&acted.length===0){
       const grpName=grp&&grpPlayers(grp).length?GROUP[grp].name:null;
       const who=grpName?`${grpName} ${okNums.length}명`:okNums.length>1?`전체 ${okNums.length}명`:`${okNums[0]}번`;
       let what='지시';
       if(wantPass) what='패스';
       else if(wantShoot) what='슛';
+      else if(wantDribble) what='드리블';
       else if(wantTackle) what='태클';
       else if(wantBox) what=boxState?'박스 침투':'박스 침투 해제';
       else if(praise) what='칭찬';
@@ -3340,7 +3375,13 @@ function parseAndRun(raw){
       sfx(praise?'praise':scold?'scold':'confirm');
     }
   }else if(acted.length===0){
-    toast('누구에게? 선수를 탭하거나 "9번 패스해"처럼 말하세요');
+    if((wantPass||wantShoot||wantDribble)&&!(G.ctrl&&G.ctrl.team==='B'&&G.ctrl.on)){
+      const kind=wantPass?'pass':wantShoot?'shoot':'dribble';
+      pendingVoice={kind,until:absT+3};
+      toast('⏳ 공 잡으면 '+(kind==='pass'?'패스':kind==='shoot'?'슛':'드리블')+' 바로 실행 (3초 대기)');
+      sfx('confirm');
+    }
+    else toast('누구에게? 선수를 탭하거나 "9번 패스해"처럼 말하세요');
   }
   if(acted.length){
     // 전체 전술 지시: 우리 팀 출장 선수 전원에게 +2(초록 오로라) 버프
@@ -3372,7 +3413,7 @@ function applyTargeted(p,c){
   }
   setBuff(p,c.tier||1,c.praise?'칭찬':c.scold?'질책':c.wantShoot?'슈팅':c.wantPass?'패스':c.wantTackle?'태클':c.wantMark||c.wantDelay?'수비':'지시',(p.per==='유리멘탈'&&c.praise)?1.5:1);
   p.decideT=99; // 다음 물리 프레임에서 바로 판단
-  if(c.wantPass||c.wantShoot) p.urgentCmd={kind:c.wantPass?'pass':'shoot',until:absT+1.5};
+  if(c.wantPass||c.wantShoot||c.wantDribble) p.urgentCmd={kind:c.wantPass?'pass':c.wantShoot?'shoot':'dribble',until:absT+(c.wantDribble?2.8:1.5)};
   p.st=clamp(p.st-8,0,p.maxSt);
   if(c.praise)p.mental=clamp(p.mental+12,0,100);
   if(c.scold)p.mental=clamp(p.mental-(p.per==='유리멘탈'?22:12),10,100);
@@ -3383,6 +3424,7 @@ function applyTargeted(p,c){
   else if(c.scold)line=p.per==='유리멘탈'?'죄…죄송해요…':'제대로 해보죠.';
   else if(c.wantPass)line=p.per==='독불장군'?'마.. 알았어요, 패스해요':'패스합니다!';
   else if(c.wantShoot)line='슛 갑니다!';
+  else if(c.wantDribble)line='치고 올라갑니다!';
   else if(c.wantTackle)line='태클 갑니다!';
   else if(c.wantMark)line='그 번호 붙습니다';
   else if(c.wantDelay)line='길만 맞으면서 갑니다';
@@ -3918,6 +3960,8 @@ function normalizeVoicePlayerNames(t){
 const VOICE_CMD_LEX=[
   {canon:'패스', keys:['패스','패쓰','패스해','패스해요','패스줘','패스해줘','찔러','찔러줘','돌려','돌려줘','넘겨','넘겨줘','줘','줘요'], fuzzy:[['패스',2],['돌려',1],['넘겨',1],['찔러',1]]},
   {canon:'슛', keys:['슛','슈팅','슛해','슛해요','슛줘','때려','때려줘','때리','쏴','쏘','쏴라','차','차라','차줘','슈트'], fuzzy:[['슛',1],['슈팅',2],['때려',1],['슈트',1]]},
+  {canon:'드리블', keys:['드리블','드리블해','드리블해줘','드리블해요','돌파','돌파해','돌파해줘','돌파해요','치고가','치고 가','치고 올라가'], fuzzy:[['드리블',2],['돌파',1]]},
+  {canon:'뺏어', keys:['뺏어','뺏어줘','뺏어라','뺏어요','뺏어와','뺏기','빼앗','빼앗아','태클','태클해','태클해줘'], fuzzy:[['뺏어',1],['태클',1]]},
   {canon:'박스 침투', keys:['박스 침투','박스침투','박스','침투','침투해','침투해요','들어가','들어가줘','올라가','올라가줘','뛰어','뛰어봐','박스로'], fuzzy:[['침투',1],['들어가',1],['올라가',1]]},
   {canon:'수비 집중', keys:['수비 집중','수비집중','수비해','수비해요','수비해줘','막아','막아줘','막아라','내려와','내려와요','지켜','지켜라','지켜줘'], fuzzy:[['막아',1],['지켜',1],['내려와',1],['수비해',1]]},
   {canon:'전방 압박', keys:['전방 압박','전방압박','압박해','압박해요','압박','프레스','붙어','붙어라','붙어요'], fuzzy:[['압박',1],['프레스',2],['붙어',1]]},
@@ -4156,7 +4200,7 @@ function voiceIsTeamTactic(t){
   return false;
 }
 function voiceIsTargetAction(t){
-  if(/패스|찔러|돌려|슛|때려|슈팅|마크|박스|칭찬|질책|잘했|좋아|훌륭|멋있|굿|최고|제대로|뭐하|혼나|정신|집중|왜그래|어이|막아|떨어/.test(t)) return true;
+  if(/패스|찔러|돌려|슛|때려|슈팅|드리블|돌파|뺏어|빼앗|태클|마크|박스|칭찬|질책|잘했|좋아|훌륭|멋있|굿|최고|제대로|뭐하|혼나|정신|집중|왜그래|어이|막아|떨어/.test(t)) return true;
   if(/나가/.test(t)&&/들어/.test(t)) return true;
   return false;
 }
@@ -4169,6 +4213,9 @@ function voiceIsComplete(raw, callActive){
   if(!hasAction) return false;
   if(voiceSubjectFromText(t)) return true;   // 주어 + 명령
   if(teamTac) return true;                   // 주어 없이 성립하는 팀 전술
+  // 주어 생략 패스·슛·드리블: 볼 캐리어가 자동 주어로 성립하면 완성 명령 (isFinal을 기다리지 않고 interim에서 즉시 실행)
+  if(/패스|찔러|돌려|슛|때려|슈팅|드리블|돌파/.test(t)&&G.ctrl&&G.ctrl.team==='B'&&G.ctrl.on) return true;
+  if(/뺏어|빼앗|태클/.test(t)) return true;   // 뺏기는 공에 가장 가까운 우리 선수가 자동 주어
   if(/수비\s*집중/.test(t)) return true;     // 파서가 수비수 라인으로 자동 처리
   if(callActive) return true;                // 호명 기억 + 맨 명령
   if(/^(?:야\s*|빨리\s*|지금\s*|좀\s*|얼른\s*)?(?:슛|패스|태클)$/.test(t)) return true; // 짧은 핵심 명령(오인식 포함)은 주어·호명 없이도 interim 즉시 실행
@@ -5011,10 +5058,10 @@ function buildBg(){
 
 function rrect(x,y,w2,h2,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w2,y,x+w2,y+h2,r);ctx.arcTo(x+w2,y+h2,x,y+h2,r);ctx.arcTo(x,y+h2,x,y,r);ctx.arcTo(x,y,x+w2,y,r);ctx.closePath();}
 function drawMini(w,h){
-  // 치비 액자형 미니맵: 화면 왼쪽 위, 상단 점수판(#topbar top:10px·높이 topH) 바로 아래 (1600x900 기준 330x214, 여백 16)
+  // 치비 액자형 미니맵: 화면 왼쪽 위, 점수판(#topbar top:10px)과 같은 높이 — 중앙 점수판 옆 빈 공간 활용 (1600x900 기준 330x214, 여백 16)
   const ms=clamp(Math.min(w/1600,h/900),0.5,1.2);
   const mw=Math.round(310*ms), mh=Math.round(194*ms), pad=Math.round(10*ms);
-  const mx=Math.round(16*ms)+pad, my=Math.round(10+topH+Math.max(6,8*ms))+pad;
+  const mx=Math.round(16*ms)+pad, my=Math.round(10)+pad;
   const px=x=>mx+clamp(x/FW,0,1)*mw, py=y=>my+clamp(y/FH,0,1)*mh;
   ctx.save();
   rrect(mx-pad+Math.round(4*ms),my-pad+Math.round(6*ms),mw+pad*2,mh+pad*2,Math.round(22*ms));
@@ -5227,6 +5274,17 @@ function render(){
       ctx.beginPath(); ctx.moveTo(c.x-5*s,c.y-34*s+bob); ctx.lineTo(c.x+5*s,c.y-34*s+bob); ctx.lineTo(c.x,c.y-27*s+bob); ctx.closePath(); ctx.fill();
       ctx.strokeStyle='rgba(166,255,122,0.55)'; ctx.lineWidth=Math.max(1,1.3*s);
       ctx.beginPath(); ctx.ellipse(c.x,c.y,11*s,4.6*s,0,0,Math.PI*2); ctx.stroke();
+    }
+    // 지시 집중 표시: 음성 명령 실행 중인 선수 발밑 회전 이중 링 — 내 지시가 눈에 보이게
+    for(const p of onField()){
+      if(!(p.urgentCmd&&p.urgentCmd.until>absT)) continue;
+      const c=fieldToPx(p.x,p.y), pulse=0.75+0.25*Math.sin(absT*10);
+      ctx.strokeStyle='rgba(255,255,255,'+(0.9*pulse).toFixed(3)+')'; ctx.lineWidth=Math.max(1.2,1.8*s);
+      ctx.setLineDash([4*s,4*s]); ctx.lineDashOffset=-absT*30*s;
+      ctx.beginPath(); ctx.ellipse(c.x,c.y,15*s,6.4*s,0,0,Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle='rgba(120,220,255,'+(0.7*pulse).toFixed(3)+')'; ctx.lineWidth=Math.max(1,1.3*s);
+      ctx.beginPath(); ctx.ellipse(c.x,c.y,10.5*s,4.4*s,0,0,Math.PI*2); ctx.stroke();
     }
     if(G.setPiece&&G.setPiece.spot){
       const c=fieldToPx(G.setPiece.spot.x,G.setPiece.spot.y);
