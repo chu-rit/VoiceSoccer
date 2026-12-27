@@ -785,7 +785,12 @@ func carrierTouch(p, dir) -> void:
 	var ahead = dx * dir.x + dy * dir.y
 	if ahead < -0.2:
 		return
+	# 감독의 드리블 지시(2배속) 중엔 공 목표 속도도 같이 올려 선수가 공을 앞지르지 않게 한다 (탈진 시엔 2배속 미적용)
+	# 목표는 2배속 선수 속도의 약 1.14배, 선수가 아직 가속 중일 땐 현재 속도에 맞춰 따라 올려 공이 멀리 튀어나가 점유를 잃지 않게 한다
+	var dribbleBoost = p.urgentCmd and p.urgentCmd.kind == 'dribble' and p.urgentCmd.until > absT and not p.exhausted
 	var target = speedOf(p) * (1.0 if p.sprint else C.WALK_MUL) * 1.1 + 0.8
+	if dribbleBoost:
+		target = minf(speedOf(p) * 2.3 + 0.8, Vector2(p.vx, p.vy).length() * 1.10 + 12.0)
 	var vAlong = b.vx * dir.x + b.vy * dir.y
 	if ahead > 3.0 and vAlong > target * 0.85:
 		return
@@ -912,13 +917,14 @@ func carrierAI(p, dt) -> void:
 	var bd = Vector2(bdx, bdy).length()
 	if bd == 0: bd = 1.0
 	var ahead = bdx * dirx + bdy * diry
-	var sprint = dribbleSprint(p, oppD) or dribbleCmd
+	var dribbleBoost = dribbleCmd and not p.exhausted # 탈진 중엔 드리블 2배속·질주 금지(걷기 유지)
+	var sprint = dribbleSprint(p, oppD) or dribbleBoost
 	p.sprint = sprint
 	p.sprintCtx = 'dribble' if sprint else 'walk'
 	var eff = 1.03
 	if hold:
 		eff = 0.95
-	var sp = speedOf(p) * eff * (1.0 if sprint else C.WALK_MUL) * (2.0 if dribbleCmd else 1.0)
+	var sp = speedOf(p) * eff * (1.0 if sprint else C.WALK_MUL) * (2.0 if dribbleBoost else 1.0)
 	if bd < 1.3 or ahead > 0.3:
 		steer(p, dirx * sp * (1.12 if bd > 5 else 1.0), diry * sp * (1.12 if bd > 5 else 1.0))
 		carrierTouch(p, {"x": dirx, "y": diry})
@@ -955,16 +961,21 @@ func carrierAI(p, dt) -> void:
 				p.decideT = 0
 				doShoot(p)
 				return
+	# 감독의 슛 지시: 아직 사거리·각도가 안 되면 일반 패스/크로스/슛 판단으로 떨어지지 않고 계속 몰며 기회를 기다린다 (만료되면 위에서 정리)
+	if p.urgentCmd and p.urgentCmd.kind == 'shoot' and p.urgentCmd.until > absT:
+		return
+	# 감독의 드리블 지시: 유효 시간 동안 패스·슛·크로스를 억제하고 계속 볼을 운반한다
 	if p.urgentCmd and p.urgentCmd.kind == 'dribble' and p.urgentCmd.until > absT:
 		return
 	var stLow = 1.0 if p.exhausted else C.clampf((40 - p.st) / 28.0, 0, 1)
 	var gap = (0.28 if (bl and G.tactic.onetouch) else 0.42) * (1 - 0.45 * stLow)
 	if p.decideT < gap and not p.cmdNow:
 		return
-	p.cmdNow = false
-	p.decideT = 0
+	# 공이 발끝 닿는 거리(CONTROL_R) 밖에 있으면 패스·슛하지 않고 먼저 다가간다 — 닿을 때까지 cmdNow·decideT 보존
 	if bdC > C.CONTROL_R:
 		return
+	p.cmdNow = false
+	p.decideT = 0
 	var ev = shotEval(p)
 	var dGoal = ev.dGoal
 	var pressured = oppD < 8.5
@@ -2533,6 +2544,7 @@ func defendAI(p, dt) -> void:
 
 # ---------- repair: periods / kickoff / finish (part6 누락분) ----------
 func resetKickoff(team) -> void:
+	pendingVoice = null # 킥오프 전환 시 예약된 음성 지시 잔존 제거
 	G.gkHold = null
 	G.setPiece = null
 	G.goalNet = null
@@ -2573,6 +2585,7 @@ func endPeriod() -> void:
 		startShootout()
 
 func startHalftime() -> void:
+	pendingVoice = null
 	G.phase = 'half'
 	for p in onField():
 		p.st = p.maxSt
@@ -2582,6 +2595,7 @@ func startHalftime() -> void:
 	halftime_started.emit()
 
 func startSecondHalf() -> void:
+	pendingVoice = null
 	G.half = 2
 	G.t = 0
 	G.phase = 'play'
@@ -2630,6 +2644,7 @@ func soKick() -> bool:
 	return decidedSo()
 
 func finishMatch() -> void:
+	pendingVoice = null
 	if G.scoreB != G.scoreR:
 		match_finished.emit('승리!' if G.scoreB > G.scoreR else '패배…')
 	else:
@@ -2843,10 +2858,9 @@ func redCoachCommand() -> float:
 		var nearGoal = ev.dGoal < 38 and ev.quality > 0.10
 		var kind = '슈팅' if nearGoal else '패스'
 		for p in out:
-			setBuff(p, 3, kind, 1)
-			commandKick(p)
-			p.urgentCmd = {"kind": 'shoot' if nearGoal else 'pass', "until": absT + 1.5}
+			setBuff(p, 3, kind, 1) # 버프는 팀 전체
 		commandKick(c)
+		c.urgentCmd = {"kind": 'shoot' if nearGoal else 'pass', "until": absT + 1.5} # 즉시 명령은 캐리어에게만
 		say(c, '슛!' if nearGoal else '패스!', 2.0)
 		G.redCmd = '슛' if nearGoal else '패스'
 		toast('📣 적 감독: 슛!' if nearGoal else '📣 적 감독: 패스!')
