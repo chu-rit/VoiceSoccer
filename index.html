@@ -2197,7 +2197,11 @@ function carrierTouch(p,dir){
   if(bd<1e-6||bd>CONTROL_R) return; // 발끝이 닿을 만큼 다가갔을 때만 touched (멀리서 공이 밀리지 않게)
   const ahead=dx*dir.x+dy*dir.y;
   if(ahead<-0.2) return; // never knock the ball backwards while chasing it
-  const target=speedOf(p)*(p.sprint?1:WALK_MUL)*1.1+0.8;
+  // 감독의 드리블 지시(2배속) 중엔 공 목표 속도도 같이 올려 선수가 공을 앞지르지 않게 한다 (탈진 시엔 2배속 미적용)
+  // 목표는 2배속 선수 속도의 약 1.14배, 선수가 아직 가속 중일 땐 현재 속도에 맞춰 따라 올려 공이 멀리 튀어나가 점유를 잃지 않게 한다
+  const dribbleBoost=p.urgentCmd&&p.urgentCmd.kind==='dribble'&&p.urgentCmd.until>absT&&!p.exhausted;
+  let target=speedOf(p)*(p.sprint?1:WALK_MUL)*1.1+0.8;
+  if(dribbleBoost) target=Math.min(speedOf(p)*2.3+0.8, Math.hypot(p.vx,p.vy)*1.10+12);
   const vAlong=b.vx*dir.x+b.vy*dir.y;
   if(ahead>3.0&&vAlong>target*0.85) return;
   // impulse: knock the ball ahead so it rolls on its own and the player chases it
@@ -2273,11 +2277,12 @@ function carrierAI(p,dt){
   const bdx=b.x-p.x, bdy=b.y-p.y; const bd=Math.hypot(bdx,bdy)||1;
   const ahead=bdx*dirx+bdy*diry;
   // movement mode: walk the ball to save legs when there is time and space; sprint only when it matters
-  const sprint=dribbleSprint(p,oppD)||dribbleCmd;
+  const dribbleBoost=dribbleCmd&&!p.exhausted; // 탈진 중엔 드리블 2배속·질주 금지(걷기 유지)
+  const sprint=dribbleSprint(p,oppD)||dribbleBoost;
   p.sprint=sprint; p.sprintCtx=sprint?'dribble':'walk';
   let eff=1.03;
   if(hold){ eff=0.95; }
-  const sp=speedOf(p)*eff*(sprint?1:WALK_MUL)*(dribbleCmd?2:1);
+  const sp=speedOf(p)*eff*(sprint?1:WALK_MUL)*(dribbleBoost?2:1);
   if(bd<1.3||ahead>0.3){
     // ball at the feet or ahead: dribble toward the goal (impulses on the ball)
     steer(p, dirx*sp*(bd>5?1.12:1), diry*sp*(bd>5?1.12:1));
@@ -2307,16 +2312,18 @@ function carrierAI(p,dt){
       if(evU.dGoal<58&&evU.quality>0.05){ p.urgentCmd=null; p.decideT=0; doShoot(p); return; }
     }
   }
+  // 감독의 슛 지시: 아직 사거리·각도가 안 되면 일반 패스/크로스/슛 판단으로 떨어지지 않고 계속 몰며 기회를 기다린다 (만료되면 위에서 정리)
+  if(p.urgentCmd&&p.urgentCmd.kind==='shoot'&&p.urgentCmd.until>absT) return;
   // 감독의 드리블 지시: 유효 시간 동안 패스·슛·크로스를 억제하고 계속 볼을 운반한다
   if(p.urgentCmd&&p.urgentCmd.kind==='dribble'&&p.urgentCmd.until>absT) return;
   // tired legs: a gassed carrier looks to release the ball sooner and less often goes it alone
   const stLow=p.exhausted?1:clamp((40-p.st)/28,0,1); // 0 at st>=40 → 1 at st<=12
   const gap=((bl&&G.tactic.onetouch)?0.28:0.42)*(1-0.45*stLow);
   if(p.decideT<gap&&!p.cmdNow) return; // 명령 직후(cmdNow)는 판단 간격을 기다리지 않고 다음 프레임에 바로 판단
+  // 공이 발끝 닿는 거리(CONTROL_R) 밖에 있으면 패스·슛하지 않고 먼저 다가간다 — 닿을 때까지 cmdNow·decideT 보존
+  if(bdC>CONTROL_R) return;
   p.cmdNow=false;
   p.decideT=0;
-  // 공이 발끝 닿는 거리(CONTROL_R) 밖에 있으면 패스·슛하지 않고 먼저 다가간다
-  if(bdC>CONTROL_R) return;
   const ev=shotEval(p);
   const dGoal=ev.dGoal;
   const pressured=oppD<8.5;
@@ -3118,6 +3125,7 @@ function update(dt){
 }
 
 function resetKickoff(team){
+  pendingVoice=null; // 킥오프 전환 시 예약된 음성 지시 잔존 제거
   G.gkHold=null; G.setPiece=null; G.goalNet=null; G.ctrl=null;
   G.redCmdCd=4+Math.random()*1; // 적 감독 첫 명령은 킥오프 후 4~5초
   const b=G.ball;
@@ -3142,6 +3150,7 @@ function endPeriod(){
   else if(G.phase==='golden'){ startShootout(); }
 }
 function startHalftime(){
+  pendingVoice=null;
   G.phase='half';
   // halftime: st refills to the current ceiling (maxSt is fatigue accumulated over the match, so it stays)
   for(const p of onField()){ p.st=p.maxSt; p.exhausted=false; p.sprint=false; p.sprintCtx='idle'; }
@@ -3158,6 +3167,7 @@ function startHalftime(){
   setTimeout(()=>{ if(G.phase==='half') startSecondHalf(); },15000);
 }
 function startSecondHalf(){
+  pendingVoice=null;
   $('ovHalf').classList.add('hidden');
   G.half=2;G.t=0;G.phase='play';
   $('phaseLbl').textContent='후반';
@@ -3207,6 +3217,7 @@ function renderSo(){
   $('soMsg').textContent=`${b} : ${r}`;
 }
 function finishMatch(){
+  pendingVoice=null;
   G.phase='end';G.freeze=0;G.banner='';G.bannerT=0;G.goalNet=null;G.setPiece=null;G.gkHold=null;
   $('ovSo').classList.add('hidden');
   $('ovHalf').classList.add('hidden');
@@ -3790,8 +3801,8 @@ function redCoachCommand(){
     const ev=shotEval(c);
     const nearGoal=ev.dGoal<38&&ev.quality>0.10;
     const kind=nearGoal?'슈팅':'패스';
-    for(const p of out){ setBuff(p,3,kind,1); commandKick(p); p.urgentCmd={kind:nearGoal?'shoot':'pass',until:absT+1.5}; }
-    commandKick(c);
+    for(const p of out) setBuff(p,3,kind,1); // 버프는 팀 전체
+    commandKick(c); c.urgentCmd={kind:nearGoal?'shoot':'pass',until:absT+1.5}; // 즉시 명령은 캐리어에게만
     say(c,nearGoal?'슛!':'패스!',2.0);
     G.redCmd=nearGoal?'슛':'패스';
     toast(nearGoal?'📣 적 감독: 슛!':'📣 적 감독: 패스!');
