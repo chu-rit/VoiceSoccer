@@ -1600,7 +1600,7 @@ func update(dt) -> void:
 		return
 	var limit = G.GOLDEN if G.phase == 'golden' else G.HALF
 	G.t += dt
-	if G.t >= limit:
+	if G.t >= limit and absf(G.ball.x - C.FW * 0.5) <= C.FW * 0.18:
 		endPeriod()
 		return
 	var b = G.ball
