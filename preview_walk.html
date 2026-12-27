@@ -1,0 +1,40 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>4방향 걷기 미리보기</title>
+<style>
+body{background:#234;color:#fff;font-family:sans-serif;text-align:center;padding:20px}
+.row{display:flex;justify-content:center;gap:36px;margin:26px 0;flex-wrap:wrap}
+.cell{background:#2e4a35;border-radius:8px;padding:14px}
+.cell h3{margin:0 0 8px;font-size:14px}
+canvas{image-rendering:pixelated;background:linear-gradient(#3a6b41,#2e5535);border-radius:4px}
+small{opacity:.7}
+</style></head><body>
+<h2>4방향 걷기 — 4프레임 순차 루프 (6Hz, 게임 적용 예정 그대로)</h2>
+<div class="row" id="row"></div>
+<small>right/left는 같은 아트의 픽셀 반전 · front/back은 별도 생성</small>
+<script>
+const FILES={right:'assets/wkre_strip.png',left:'assets/wkle_strip.png',front:'assets/wkfe_strip.png',back:'assets/wkbe_strip.png'};
+const row=document.getElementById('row');
+const cells=[];
+for(const [name,src] of Object.entries(FILES)){
+  const div=document.createElement('div');div.className='cell';
+  div.innerHTML='<h3>'+name+'</h3><canvas width="170" height="256" style="width:170px;height:256px"></canvas>';
+  row.appendChild(div);
+  const cv=div.querySelector('canvas');
+  const img=new Image();
+  img.onload=()=>{cells.push({cv,img,fw:img.naturalWidth/4});};
+  img.src=src;
+}
+function draw(){
+  const fi=Math.floor(performance.now()/1000*6)%4; // 4프레임 순차 루프
+  for(const c of cells){
+    const g=c.cv.getContext('2d');
+    g.imageSmoothingEnabled=false;
+    g.clearRect(0,0,c.cv.width,c.cv.height);
+    const fw=c.fw, sh=c.img.naturalHeight;
+    const sc=Math.min(c.cv.width/fw,c.cv.height/sh)*0.92;
+    const dw=fw*sc,dh=sh*sc;
+    g.drawImage(c.img,fi*fw,0,fw,sh,(c.cv.width-dw)/2,c.cv.height-dh,dw,dh);
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+</script></body></html>

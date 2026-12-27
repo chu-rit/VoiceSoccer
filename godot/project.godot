@@ -1,0 +1,21 @@
+; Engine configuration file.
+config_version=5
+
+[autoload]
+
+Sim="*res://sim/sim.gd"
+Sfx="*res://sfx.gd"
+
+[application]
+config/name="VoiceSoccer"
+run/main_scene="res://title.tscn"
+config/features=PackedStringArray("4.8")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+textures/canvas_textures/default_texture_filter=0

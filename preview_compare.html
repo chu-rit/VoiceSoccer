@@ -1,0 +1,55 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{background:#2a5a2a;color:#fff;font-family:sans-serif;padding:20px}
+h2{margin:18px 0 6px} .row{display:flex;gap:24px;align-items:flex-end}
+figure{margin:0;text-align:center} figcaption{font-size:12px;color:#ccc;margin-top:4px}
+.pix{image-rendering:pixelated}
+canvas{background:transparent}
+.note{color:#ffcc66;font-size:13px;max-width:900px}
+</style></head><body>
+<h1>스프라이트 방향 비교</h1>
+
+<h2>A. AI Q4 512px 시트 (시드 202 — 현재 게임 후보)</h2>
+<div class="row"><img class="pix" src="assets/raw_lsheet_202.png" style="width:512px"></div>
+
+<h2>B. AI Q8 1024px — 레이아웃 깨졌지만 개별 품질 최상</h2>
+<div class="row"><img class="pix" src="assets/raw_lsheet_202_q8_1024.png" style="width:512px"></div>
+<p class="note">워킹 프레임 없음(스탠드만). 하지만 정면 스탠드 품질이 지금까지 나온 것 중 최고.</p>
+
+<h2>C. 손도트 초안 (24×32, 4프레임 워크 — 재생됨)</h2>
+<div class="row" id="handrow"></div>
+<p class="note">정면 4프레임만 작성된 초안. 품질은 내 솜씨 한계가 있지만 팔다리 교차·비율 일관성은 구조적으로 보장.</p>
+
+<script>
+// hand-authored frames playback
+const frames=[];
+for(let i=1;i<=4;i++){const c=document.createElement('canvas');c.width=24;c.height=32;
+c.style.width='96px';c.style.height='128px';c.style.imageRendering='pixelated';
+const fig=document.createElement('figure');fig.appendChild(c);
+const cap=document.createElement('figcaption');cap.textContent='walk-'+i;fig.appendChild(cap);
+document.getElementById('handrow').appendChild(fig);frames.push(c);}
+fetch('pixelart/player.json').then(r=>r.json()).then(data=>{
+ const pal=data.palette;
+ function draw(){
+  const f=Math.floor(performance.now()/130)%4;
+  const fr=data.frames[f];
+  const ctx=frames[f].getContext('2d');
+  frames.forEach((c,ci)=>{
+   const fr2=data.frames[ci];const x2=c.getContext('2d');
+   // draw each canvas statically its own frame
+  });
+ }
+ // simpler: each canvas shows its own frame; animate visibility
+ const ctxs=frames.map(c=>c.getContext('2d'));
+ data.frames.forEach((fr,i)=>{
+  const x=ctxs[i];
+  fr.rows.forEach((row,y)=>{for(let xx=0;xx<row.length;xx++){
+   const ch=row[xx];if(ch!=='.'){x.fillStyle=pal[ch]||'#f0f';x.fillRect(xx,y,1,1);}}});
+ });
+ // hide all but current
+ setInterval(()=>{
+  const f=Math.floor(performance.now()/130)%4;
+  frames.forEach((c,i)=>{c.parentElement.style.opacity=(i===f)?1:0.25;});
+ },60);
+});
+</script>
+</body></html>

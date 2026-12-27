@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+nul
+out.png
+
+godot/.godot/
+godot/cap*.png*
+godot/zoom1.png*
+godot/voice/sherpa-onnx-streaming-zipformer-korean-2024-06-16/

@@ -1,0 +1,44 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>4방향 워크 재생</title>
+<style>
+body{background:#234;color:#fff;font-family:sans-serif;text-align:center;padding:20px}
+.row{display:flex;justify-content:center;gap:20px;margin:22px 0}
+.cell{background:#2e4a35;border-radius:8px;padding:12px}
+.cell h3{margin:0 0 6px;font-size:13px}
+canvas{image-rendering:pixelated;background:linear-gradient(#3a6b41,#2e5535);border-radius:4px}
+small{opacity:.7}
+</style></head><body>
+<h2>4방향 × 4프레임 워크 — 순차 루프 8Hz</h2>
+<div class="row" id="row"></div>
+<div><small>왼쪽: 게임 크기(96px) · 오른쪽: 2배 확대 — 단일포즈 생성 + 수작업 페이즈 조립</small></div>
+<script>
+const DIRS=[["pose_front_strip","정면"],["pose_left_strip","좌"],["pose700_right_strip","우"],["pose_back_strip","후면"]];
+const row=document.getElementById('row');
+const cells=[];
+let pending=DIRS.length;
+for(const [src,label] of DIRS){
+  for(const zoom of [1,2]){
+    const div=document.createElement('div');div.className='cell';
+    div.innerHTML='<h3>'+label+(zoom===2?' ×2':'')+'</h3><canvas width="110" height="130" style="width:'+(110*zoom)+'px;height:'+(130*zoom)+'px"></canvas>';
+    row.appendChild(div);
+    const cv=div.querySelector('canvas');
+    cv.width=110*zoom; cv.height=130*zoom;
+    const img=new Image();
+    img.onload=()=>{cells.push({cv,img,fw:img.naturalWidth/4});};
+    img.src='assets/'+src+'.png';
+  }
+}
+function draw(){
+  const fi=Math.floor(performance.now()/1000*8)%4;
+  for(const c of cells){
+    const g=c.cv.getContext('2d');
+    g.imageSmoothingEnabled=false;
+    g.clearRect(0,0,c.cv.width,c.cv.height);
+    const fw=c.fw, sh=c.img.naturalHeight;
+    const sc=(c.cv.height*0.74)/sh;
+    const dw=fw*sc,dh=sh*sc;
+    g.drawImage(c.img,fi*fw,0,fw,sh,(c.cv.width-dw)/2,c.cv.height-dh,dw,dh);
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+</script></body></html>

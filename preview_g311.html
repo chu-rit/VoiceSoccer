@@ -1,0 +1,50 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{background:#3a7a3a;color:#fff;font-family:sans-serif;padding:20px;text-align:center}
+.row{display:flex;gap:30px;justify-content:center;align-items:flex-end;margin:20px}
+figure{margin:0}figcaption{font-size:13px;margin-top:6px;color:#e0e0e0}
+canvas{image-rendering:pixelated}
+h1{font-size:20px}
+.small{color:#aac;font-size:12px}
+</style></head><body>
+<h1>g311 시트 재생 테스트 — 실제 게임 크기(96px)</h1>
+<div class="row" id="row"></div>
+<p class="small">3프레임 핑퐁(1-2-3-2) 8Hz. 정면 스트라이드 약한지, 옆모습 깽깽이 없는지 판단.</p>
+<script>
+const dirs=["down","left","right","up"];
+const labels={down:"정면",left:"좌",right:"우",up:"후면"};
+const imgs={}, data={};
+let loaded=0;
+dirs.forEach(d=>{
+ const im=new Image();
+ im.onload=()=>{loaded++; if(loaded===dirs.length) start();};
+ im.src="assets/g311_"+d+"_strip.png";
+ imgs[d]=im;
+ const c=document.createElement("canvas");
+ const fig=document.createElement("figure");
+ const cap=document.createElement("figcaption");cap.textContent=labels[d];
+ fig.appendChild(c);fig.appendChild(cap);
+ document.getElementById("row").appendChild(fig);
+ data[d]=c;
+});
+function start(){
+ dirs.forEach(d=>{
+  const im=imgs[d];
+  const fw=im.width/3, fh=im.height;
+  const c=data[d];
+  c.width=fw; c.height=fh;
+  c.style.width=fw+"px"; c.style.height=fh+"px"; // native size = game size
+ });
+ const seq=[0,1,2,1];
+ setInterval(()=>{
+  const f=seq[Math.floor(performance.now()/125)%4];
+  dirs.forEach(d=>{
+   const im=imgs[d], fw=im.width/3;
+   const x=data[d].getContext("2d");
+   x.clearRect(0,0,data[d].width,data[d].height);
+   x.imageSmoothingEnabled=false;
+   x.drawImage(im, f*fw,0,fw,im.height, 0,0,fw,im.height);
+  });
+ },60);
+}
+</script>
+</body></html>
