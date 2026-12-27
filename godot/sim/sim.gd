@@ -2621,7 +2621,7 @@ func endPeriod() -> void:
 		else:
 			finishMatch()
 	elif G.phase == 'golden':
-		startShootout()
+		finishMatch()
 
 func startHalftime() -> void:
 	pendingVoice = null
@@ -2689,6 +2689,8 @@ func finishMatch() -> void:
 	pendingVoice = null
 	if G.scoreB != G.scoreR:
 		match_finished.emit('승리!' if G.scoreB > G.scoreR else '패배…')
+	elif G.so.b.is_empty() and G.so.r.is_empty():
+		match_finished.emit('무승부')
 	else:
 		var kb = 0
 		for v in G.so.b:
