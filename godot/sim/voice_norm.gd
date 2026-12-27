@@ -366,7 +366,7 @@ static func voiceFixEseoCommand(t, held) -> String:
 	var last = parts[lastI]
 	if last == '에서':
 		var allSubj = true
-		for x in parts.slice(0, lastI - 1):
+		for x in parts.slice(0, lastI):
 			if not (x in filler or _isEseoSubject(x)):
 				allSubj = false
 				break

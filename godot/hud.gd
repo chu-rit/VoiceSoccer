@@ -314,6 +314,24 @@ func draw_labels(vp: Vector2) -> void:
 			draw_string(font, Vector2(cx - ewid / 2, sub_y + 8 * s), et, HORIZONTAL_ALIGNMENT_LEFT, -1, round(8 * s), Color("ffb35e"))
 			sub_y += 9 * s
 
+func clock_text() -> String:
+	return "%02d:%02d" % [int(Sim.G.t) / 60, int(Sim.G.t) % 60]
+
+func clock_sub_text() -> String:
+	var phase = Sim.G.get("phase", "")
+	var half = "전반" if Sim.G.half == 1 else ("후반" if Sim.G.half == 2 else "연장")
+	if phase == "half":
+		half = "하프타임 " + str(maxi(0, int(ceil(Sim.halfTimer)))) + "초"
+	elif phase == "golden":
+		half = "골든골"
+	elif phase == "shootout":
+		half = "승부차기"
+	elif phase == "end":
+		half = "종료"
+	var info = Sim.diffInfo(Sim.G.diffDelta)
+	var sdelta = ("+" if info.delta > 0 else "") + str(info.delta)
+	return half + "  난이도 " + info.name + " " + sdelta
+
 func _draw() -> void:
 	if not main or not is_instance_valid(main):
 		return
@@ -328,14 +346,13 @@ func _draw() -> void:
 	var cy = 6.0
 	var cxm = vp.x / 2
 	# 시계 칩 (중앙)
-	var half = "전반" if Sim.G.half == 1 else ("후반" if Sim.G.half == 2 else "연장")
-	var clockt = "%02d:%02d" % [int(Sim.absT) / 60, int(Sim.absT) % 60]
-	var cw = 92.0
+	var clockt = clock_text()
+	var sub = clock_sub_text()
+	var swid = font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	var cw = maxf(92.0, swid + 14.0)
 	draw_style_box(chip_sb, Rect2(cxm - cw / 2, cy, cw, 42))
 	var cwid = font.get_string_size(clockt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	draw_string(font, Vector2(cxm - cwid / 2, cy + 24), clockt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
-	var sub = half + "  난이도 보통"
-	var swid = font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 	draw_string(font, Vector2(cxm - swid / 2, cy + 37), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.65, 0.75, 0.9))
 	# 우리팀 칩 (시계 왼쪽)
 	var bw2 = 130.0

@@ -50,6 +50,7 @@ func build_squads() -> void:
 		p.on = true
 	assignSlots(blue)
 	assignSlots(red)
+	build_aliases()
 
 func all_players() -> Array:
 	return blue + red
@@ -520,8 +521,28 @@ func doShoot(p, style = null) -> void:
 		var vz = 12.5
 		var T = 2 * vz / C.G_BALL
 		var vh = C.clampf(dd / T, 16, 50)
-
-
+		b.vx = (gx - b.x) / dd * vh
+		b.vy = (ty - b.y) / dd * vh
+		b.vz = vz
+		b.z = maxf(b.z, 0.05)
+	else:
+		var spd = spdBase * 1.1 if style == 'power' else spdBase
+		b.vx = (gx - b.x) / dd * spd
+		b.vy = (ty - b.y) / dd * spd
+		b.vz = C.rndf(2.0, 3.4) if style == 'power' else C.rndf(0.0, 0.6)
+	b.shot = true
+	b.shooter = p
+	b.passTo = null
+	b.gkMissed = null
+	b.lastTouch = p
+	b.barCd = 0
+	b.stillT = 0
+	b.shotStyle = style
+	p.kickLock = 0.45
+	p.touchCd = 0.3
+	p.kickAnim = 0.16
+	if not (special and p.team == 'R'):
+		say(p, C.pick(['칩슛!', '살짝 띄운다!']) if style == 'chip' else C.pick(['슛!', '때린다!', '가라!']))
 
 # ---------- set pieces ----------
 func setupSetPiece(type, team, bx, by, opts = {}) -> void:
@@ -1549,6 +1570,22 @@ func update(dt) -> void:
 			G.bannerT = 0
 	if G.cooldown > 0:
 		G.cooldown -= dt
+	if G.phase == 'half':
+		halfTimer -= dt
+		if halfTimer <= 0.0:
+			startSecondHalf()
+		return
+	if G.phase == 'shootout':
+		soTimer -= dt
+		if soTimer <= 0.0:
+			soTimer = 0.9
+			if decidedSo():
+				finishMatch()
+			else:
+				soKick()
+				if decidedSo():
+					finishMatch()
+		return
 	if G.phase != 'play' and G.phase != 'golden':
 		return
 	if G.freeze > 0:
@@ -1773,6 +1810,8 @@ func update(dt) -> void:
 
 # ---------- commands (다음 파트에서 실구현 예정 — 임시 스텁) ----------
 var pendingVoice = null
+var halfTimer: float = 0.0
+var soTimer: float = 0.0
 var lastBounceSfx = 0.0
 
 
@@ -2587,6 +2626,7 @@ func endPeriod() -> void:
 func startHalftime() -> void:
 	pendingVoice = null
 	G.phase = 'half'
+	halfTimer = 15.0
 	for p in onField():
 		p.st = p.maxSt
 		p.exhausted = false
@@ -2596,6 +2636,7 @@ func startHalftime() -> void:
 
 func startSecondHalf() -> void:
 	pendingVoice = null
+	halfTimer = 0.0
 	G.half = 2
 	G.t = 0
 	G.phase = 'play'
@@ -2613,6 +2654,7 @@ func startGolden() -> void:
 func startShootout() -> void:
 	G.phase = 'shootout'
 	G.so = {"b": [], "r": [], "turn": 0}
+	soTimer = 0.0
 	shootout_started.emit()
 
 func decidedSo() -> bool:
@@ -3039,10 +3081,16 @@ func parseAndRun(raw) -> void:
 	if t.contains("좁혀") or t.contains("압축") or t.contains("좁게"):
 		G.tactic.width = -1
 		acted.append('폭 좁게')
-	if t.contains("라인") and (t.contains("올려") or t.contains("올리") or t.contains("올림")):
+	var re_line_up = RegEx.new()
+	re_line_up.compile("라인\\s*업(?![가-힣])")
+	var re_line_dn = RegEx.new()
+	re_line_dn.compile("라인\\s*다운(?![가-힣])")
+	var lineUpCmd = re_line_up.search(t) != null or (t.contains("라인") and (t.contains("올려") or t.contains("올리") or t.contains("올림")))
+	var lineDnCmd = re_line_dn.search(t) != null or (t.contains("라인") and (t.contains("내려") or t.contains("내리") or t.contains("내림")))
+	if lineUpCmd:
 		G.tactic.line = int(C.clampf(G.tactic.line + 1, -1, 1))
 		acted.append('라인 업')
-	elif t.contains("라인") and (t.contains("내려") or t.contains("내리") or t.contains("내림")):
+	elif lineDnCmd:
 		G.tactic.line = int(C.clampf(G.tactic.line - 1, -1, 1))
 		acted.append('라인 다운')
 	if t.contains("압박") or t.contains("프레싱"):

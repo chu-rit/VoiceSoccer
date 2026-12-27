@@ -36,7 +36,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			panel.tap_player(best)
 
 func _ready() -> void:
+	var keep_diff = Sim.G.get("diffDelta", 0)
 	Sim.reset_G()
+	Sim.setDifficulty(keep_diff)
 	Sim.build_squads()
 	Sim.placeFormation()
 	Sim.G.phase = "play"
